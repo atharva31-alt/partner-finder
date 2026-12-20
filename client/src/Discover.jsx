@@ -3,6 +3,7 @@ import api from './api';
 import { Ic, SP } from './icons';
 import Avatar from './Avatar';
 
+import {Player} from './Player';
 function Breakdown({ items }) {
   return (
     <div className="why">
@@ -84,7 +85,7 @@ function Swipe({ toast, goMatches }) {
   }, [users, toast, load]);
 
   useEffect(() => {
-    const k = (e) => { if (hit) return; if (e.key === 'ArrowRight') decide('like'); if (e.key === 'ArrowLeft') decide('skip'); };
+    const k = (e) => { if (hit || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowRight') decide('like'); if (e.key === 'ArrowLeft') decide('skip'); };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [decide, hit]);
 
@@ -116,7 +117,7 @@ function Swipe({ toast, goMatches }) {
             <button className="rb sk" aria-label="Skip" onClick={() => decide('skip')}><Ic n="close" s={30} /></button>
             <button className="rb lk" aria-label="Like" onClick={() => decide('like')}><Ic n="heart" s={30} /></button>
           </div>
-          <p className="meta" style={{ textAlign: 'center' }}>Swipe or use the buttons · keyboard: ← skip, → like</p>
+          <div className="meta" style={{ textAlign: 'center' }}><Player id={users[0].id} toast={toast}/><br/>Swipe or use the buttons · keyboard: ← skip, → like</div>
         </>
       )}
       {hit && (
@@ -157,7 +158,7 @@ function MyMatches({ toast }) {
           </div>
           <div className="chips" style={{ margin: '12px 0 4px' }}>{c.user.sports.map((s) => <span key={s} className="badge">{s}</span>)}</div>
           <p className="meta" style={{ margin: '6px 0' }}>Matched {new Date(c.since).toLocaleDateString()} · {c.user.compat.label}</p>
-          <button className="btn g" onClick={() => block(c.user.id, c.user.name)}>Block</button>
+          <Player id={c.user.id} toast={toast}/> <button className="btn g" onClick={() => block(c.user.id, c.user.name)}>Block</button>
         </div>
       ))}
     </div>

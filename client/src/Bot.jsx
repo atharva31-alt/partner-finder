@@ -5,11 +5,11 @@ const KB = [
   [/join|participate|enter/, 'Open the Dashboard, pick a match and tap Join. Check the skill level and free slots first. Joined matches appear under “Joined”.'],
   [/creat|host|invite|organi[sz]e|publish/, 'Go to Create, add title, sport, venue, time and players needed, then publish. You’ll find it under “Hosted” where you can cancel it.'],
   [/remind|notif|alert|bell/, 'Tap the bell icon to choose how early you’re reminded (10 minutes to 2 hours) and to enable browser notifications. Reminders fire for matches you host or joined.'],
-  [/chat|messag|talk|dm/, 'Every match you host or join has a group chat under Messages. Tap the chat button on a card to jump straight in.'],
+  [/chat|messag|talk|dm/, 'Mutual likes unlock private chats. Games you host or join have a group chat under Messages. Tap the chat button on a card to jump straight in.'],
   [/skill|level|beginner|advanced/, 'Pick Beginner if you’re new, Intermediate if you play regularly, Advanced for competitive play. Matches show the level so you can find equals.'],
   [/cancel|leave|quit|delete/, 'Under Hosted you can cancel your match; under Joined you can leave one.'],
   [/rule|play|tip|warm|safe|injur/, 'Warm up for 10 minutes, hydrate, and arrive early. Agree on rules in the match chat before starting.'],
-  [/password|account|login|logout|register|sign|google/, 'Use Register to create an account, or continue with Google. Logout is at the top right.'],
+  [/password|account|login|logout|register|sign|google/, 'Use Register to create an account, or continue with Google. Sign out from My Profile.'],
   [/hi|hello|hey|help/, 'Hi! I can help with joining, hosting, reminders, chat and sports tips. What’s your doubt?'],
 ];
 const FALLBACK = 'I’m not sure about that yet. Try asking about joining, hosting, reminders, chat or sports tips.';
@@ -31,11 +31,10 @@ export default function Bot({ open, setOpen, user }) {
 
   return (
     <>
-      <button className={'btn ib' + (open ? ' hide' : '')} id="fab" aria-label="AI assistant" onClick={() => setOpen(!open)}><Ic n="bot" s={30} /></button>
       <div id="bot" className={'glass' + (open ? ' open' : '')}>
         <div className="bh">
           <span className="bav"><Ic n="bot" s={22} /></span>
-          <div><b>Partner-Finder AI</b><small>Online · ask me anything</small></div>
+          <div><b>Sports guide</b><small>Quick answers about games</small></div>
           <button className="bx" aria-label="Close" onClick={() => setOpen(false)}><Ic n="close" s={16} /></button>
         </div>
         <div className="msgs" ref={box}>
@@ -46,8 +45,8 @@ export default function Bot({ open, setOpen, user }) {
           {['How to join?', 'Set a reminder', 'Host a match', 'Sports tips'].map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}
         </div>
         <div className="send">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask a doubt…" onKeyDown={(e) => e.key === 'Enter' && ask()} />
-          <button className="btn" onClick={() => ask()}><Ic n="send" s={18} /></button>
+          <input aria-label="Ask the sports guide" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask a doubt…" onKeyDown={(e) => e.key === 'Enter' && ask()} />
+          <button aria-label="Ask" className="btn" onClick={() => ask()}><Ic n="send" s={18} /></button>
         </div>
       </div>
     </>

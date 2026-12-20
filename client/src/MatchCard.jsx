@@ -1,7 +1,7 @@
 import { Ic, SP } from './icons';
 import { fmt, inM, hostOf } from './util';
 
-export default function MatchCard({ m, user, i = 0, act, setOpen, goChat, manage }) {
+export default function MatchCard({ save,m, user, i = 0, act, setOpen, goChat, manage }) {
   const inn = inM(m, user), host = hostOf(m, user), full = m.players.length >= m.slots;
   let action;
   if (host) action = manage
@@ -15,7 +15,8 @@ export default function MatchCard({ m, user, i = 0, act, setOpen, goChat, manage
   return (
     <div className="glass card cd" style={{ animationDelay: i * 60 + 'ms' }} onClick={() => setOpen(m._id)}>
       <div className="row"><span className="em"><Ic n={SP[m.sport] || 'target'} s={34} /></span><span className="badge">{m.skill}</span></div>
-      <h3 style={{ margin: '8px 0 2px' }}>{m.title}</h3>
+      <button className="chip" onClick={e=>{e.stopPropagation();save(m._id,!user.saved.includes(m._id));}}>{user.saved.includes(m._id)?'Unsave':'Save'}</button>
+      <h3 tabIndex={0} role="button" onKeyDown={e=>{if(e.key==='Enter')setOpen(m._id);}} style={{ margin: '8px 0 2px' }}>{m.title}</h3>
       <div className="meta">
         <Ic n="pin" s={14} /> {m.venue}<br />
         <Ic n="clock" s={14} /> {fmt(m.time)}<br />

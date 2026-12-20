@@ -32,7 +32,9 @@ function PartnerPicks() {
   );
 }
 
-export default function Dashboard({ user, matches, ...p }) {
+export default function Dashboard({ user, matches,inbox, ...p }) {
+ const [saved,filterSaved]=useState(false);
+ const activity=[...matches.map(m=>({id:m._id,time:m.createdAt,label:m.host.name+' posted '+m.title})),...inbox.map(x=>({id:x.id,time:x.since,label:'Connected with '+x.name}))].sort((a,b)=>new Date(b.time)-new Date(a.time)).slice(0,5);
   const [q, setQ] = useState('');
   const [c, setC] = useState('All');
   const n = Date.now();
@@ -46,21 +48,24 @@ export default function Dashboard({ user, matches, ...p }) {
         <a className="btn" href="#create"><Ic n="plus" s={18} /> Host a match</a>
       </div>
       <PartnerPicks />
+      <details className="activity"><summary>Recent activity</summary>
+      {activity.length?activity.map(x=><p key={x.id}><time>{fmt(x.time)}</time> {x.label}</p>):<p>New games and connections will appear here.</p>}</details>
       <div className="stats">
-        <div className="glass stat"><b>{matches.length}</b><span>Open matches</span></div>
+        <div className="glass stat"><b>{matches.length}</b><span>Upcoming games</span></div>
         <div className="glass stat"><b>{matches.filter((m) => hostOf(m, user)).length}</b><span>Hosted</span></div>
         <div className="glass stat"><b>{matches.filter((m) => inM(m, user) && !hostOf(m, user)).length}</b><span>Joined</span></div>
         <div className="glass stat"><b style={{ fontSize: 16 }}>{next ? next.title : 'None yet'}</b><span>{next ? 'Next: ' + fmt(next.time) : 'Join a match!'}</span></div>
       </div>
-      <input placeholder="Search sport, venue or title…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button className="chip" style={{marginBottom:12}} aria-pressed={saved} onClick={()=>filterSaved(!saved)}>{saved?'Show all games':'Saved games'}</button>
+      <input aria-label="Search games" placeholder="Search sport, venue or title…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips">
         {['All', ...Object.keys(SP)].map((s) => (
           <button key={s} className={'chip' + (c === s ? ' on' : '')} onClick={() => setC(s)}><Ic n={SP[s] || 'grid'} s={15} /> {s}</button>
         ))}
       </div>
       <div className="grid">
-        {list.map((m, i) => <MatchCard key={m._id} m={m} i={i} user={user} {...p} />)}
-        {!list.length && (
+        {list.filter(m=>!saved||user.saved.includes(m._id)).map((m, i) => <MatchCard key={m._id} m={m} i={i} user={user} {...p} />)}
+        {!list.some(m=>!saved||user.saved.includes(m._id)) && (
           <div className="glass empty-card" style={{ gridColumn: '1/-1' }}>
             <span className="em"><Ic n="football" s={56} /></span>
             <h3>No matches here yet</h3>

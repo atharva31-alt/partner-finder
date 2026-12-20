@@ -12,6 +12,7 @@ dist/
 **/dist/
 build/
 coverage/
+test-results/
 
 # Vercel
 .vercel/

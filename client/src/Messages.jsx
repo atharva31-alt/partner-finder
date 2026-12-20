@@ -50,9 +50,9 @@ export default function Messages({ user, matches, room, setRoom }) {
     <div className="chat">
       <div className="glass rooms">
         {rooms.map((r) => (
-          <div key={r._id} className={'room' + (r._id === cur._id ? ' on' : '')} onClick={() => setRoom(r._id)}>
+          <button type="button" key={r._id} className={'room' + (r._id === cur._id ? ' on' : '')} onClick={() => setRoom(r._id)}>
             <Ic n={SP[r.sport] || 'target'} s={16} /> <b>{r.title}</b><div className="meta">{r.players.length} players</div>
-          </div>
+          </button>
         ))}
       </div>
       <div className="glass pane">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from './api';
 import { Ic, SP } from './icons';
+import StarBorder from './StarBorder';
 import GoogleButton from './GoogleButton';
 import Brand from './Brand';
 import { UN, UN_MSG, SPORTS } from './util';
@@ -26,6 +27,7 @@ export default function Auth({ onAuth }) {
 
   // rotating sport word
   useEffect(() => {
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const i = setInterval(() => setW((x) => (x + 1) % WORDS.length), 2300);
     return () => clearInterval(i);
   }, []);
@@ -79,7 +81,7 @@ export default function Auth({ onAuth }) {
           <p className="lp-p">Meet players at your level, join games near you and chat with your team. Everything you need to actually get on the pitch.</p>
           <div className="lp-cta">
             <button className="btn big" onMouseMove={mag} onMouseLeave={unmag} onClick={() => goForm(true)}>Get started <Ic n="arrow" s={20} /></button>
-            <button className="btn g big" onMouseMove={mag} onMouseLeave={unmag} onClick={() => goForm(false)}>I have an account</button>
+            <StarBorder color="#ff7629" duration={6} clickPulse={false} onClick={() => goForm(false)}>I have an account</StarBorder>
           </div>
         </section>
 
@@ -96,32 +98,32 @@ export default function Auth({ onAuth }) {
             </div>
             {import.meta.env.VITE_GOOGLE_CLIENT_ID
               ? <GoogleButton onLogin={onAuth} />
-              : <p className="meta">Set VITE_GOOGLE_CLIENT_ID to enable Google sign-in.</p>}
-            <div className="or">or use username / email</div>
+              : null}
+            {import.meta.env.VITE_GOOGLE_CLIENT_ID&&<div className="or">or use username / email</div>}
             {reg ? (
               <>
-                <label>Name</label><input value={f.name} onChange={set('name')} placeholder="Your name" />
+                <label>Name</label><input aria-label="name" value={f.name} onChange={set('name')} placeholder="Your name" />
                 <label>Username</label>
-                <input value={f.username} onChange={set('username')} placeholder="e.g. riya_sharma" autoCapitalize="none" autoComplete="username" />
+                <input aria-label="username" value={f.username} onChange={set('username')} placeholder="e.g. riya_sharma" autoCapitalize="none" autoComplete="username" />
                 <p className={'hint ' + ua.s}>{ua.m}</p>
-                <label>Email</label><input type="email" value={f.email} onChange={set('email')} placeholder="you@email.com" autoComplete="email" />
+                <label>Email</label><input aria-label="email" type="email" value={f.email} onChange={set('email')} placeholder="you@email.com" autoComplete="email" />
               </>
             ) : (
               <>
                 <label>Email or username</label>
-                <input value={f.identifier} onChange={set('identifier')} placeholder="you@email.com or username" autoCapitalize="none" autoComplete="username" />
+                <input aria-label="identifier" value={f.identifier} onChange={set('identifier')} placeholder="you@email.com or username" autoCapitalize="none" autoComplete="username" />
               </>
             )}
             <label>Password</label>
-            <input type="password" value={f.password} onChange={set('password')} placeholder="At least 6 characters"
+            <input aria-label="password" type="password" value={f.password} onChange={set('password')} placeholder={reg?'12+ characters':'Password'}
               autoComplete={reg ? 'new-password' : 'current-password'} onKeyDown={(e) => e.key === 'Enter' && submit()} />
             {reg && (
               <div className="g2">
-                <div><label>Locality</label><input value={f.locality} onChange={set('locality')} placeholder="Dehradun" /></div>
-                <div><label>Skill</label><select value={f.skill} onChange={set('skill')}>{LV.map((l) => <option key={l}>{l}</option>)}</select></div>
+                <div><label>Locality</label><input aria-label="locality" value={f.locality} onChange={set('locality')} placeholder="Dehradun" /></div>
+                <div><label>Skill</label><select aria-label="skill" value={f.skill} onChange={set('skill')}>{LV.map((l) => <option key={l}>{l}</option>)}</select></div>
               </div>
             )}
-            <p style={{ color: 'var(--bad)', minHeight: 20, fontSize: 13 }}>{err}</p>
+            <p role="alert" style={{ color: 'var(--bad)', minHeight: 20, fontSize: 13 }}>{err}</p>
             <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={submit}>
               {busy ? 'Please wait…' : reg ? 'Create account' : 'Login'} {!busy && <Ic n="arrow" s={18} />}
             </button>
