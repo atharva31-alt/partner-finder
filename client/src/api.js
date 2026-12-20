@@ -5,7 +5,7 @@ const configuredUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/
 
 const baseURL = configuredUrl
   ? (configuredUrl.endsWith('/api') ? configuredUrl : `${configuredUrl}/api`)
-  : 'https://partner-finder-api.onrender.com/api';
+  : import.meta.env.DEV ? '/api' : 'https://partner-finder-api.onrender.com/api';
 
 const api = axios.create({ baseURL });
 

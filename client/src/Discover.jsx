@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from './api';
 import { Ic, SP } from './icons';
-import { cap } from './util';
 import Avatar from './Avatar';
 
 function Breakdown({ items }) {

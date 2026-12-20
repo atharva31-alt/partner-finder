@@ -54,7 +54,7 @@ export default function App() {
   // restore session
   useEffect(() => {
     if (!localStorage.getItem('pf_token')) return setReady(true);
-    api.get('/auth/me').then((r) => setUser(r.data.user)).catch(() => localStorage.removeItem('pf_token')).finally(() => setReady(true));
+    api.get('/auth/me').then((r) => setUser(r.data.user)).catch(e => { if ([401, 404].includes(e.response?.status)) localStorage.removeItem('pf_token'); }).finally(() => setReady(true));
   }, []);
   useEffect(() => { document.body.classList.toggle('in', !!user); }, [user]);
   useEffect(() => {
@@ -63,7 +63,11 @@ export default function App() {
     return () => removeEventListener('hashchange', h);
   }, []);
 
-  const load = useCallback(() => api.get('/matches').then((r) => setMatches(r.data)).catch(() => {}), []);
+  const [matchStatus, setMatchStatus] = useState('Loading matches…');
+  const load = useCallback(() => api.get('/matches').then((r) => {
+    setMatches(r.data);
+    setMatchStatus('');
+  }).catch(() => setMatchStatus('Could not refresh matches. Retrying automatically.')), []);
   useEffect(() => {
     if (!user) return;
     load();
@@ -163,6 +167,7 @@ export default function App() {
           </aside>
 
           <main className="main">
+            {matchStatus && <p role="status">{matchStatus}</p>}
             <div className="mtop">
               <Brand href="#dashboard" onClick={home} />
               <span style={{ marginLeft: 'auto' }} />

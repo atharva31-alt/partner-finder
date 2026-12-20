@@ -8,12 +8,20 @@ export default function Messages({ user, matches, room, setRoom }) {
   const cur = rooms.find((m) => m._id === room) || rooms[0];
   const [msgs, setMsgs] = useState([]);
   const [txt, setTxt] = useState('');
+  const [status, setStatus] = useState('');
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const active = useRef();
   const end = useRef();
 
   useEffect(() => {
+    active.current = cur?._id;
+    setTxt('');
+    setFailed(false);
+    setStatus('Loading chat…');
     if (!cur) return;
     let on = true;
-    const load = () => api.get(`/matches/${cur._id}/messages`).then((r) => on && setMsgs(r.data)).catch(() => {});
+    const load = () => api.get(`/matches/${cur._id}/messages`).then((r) => { if (on) { setMsgs(r.data); setStatus(''); } }).catch(() => on && setStatus('Chat unavailable. Retrying…'));
     setMsgs([]); load();
     const i = setInterval(load, 4000);
     return () => { on = false; clearInterval(i); };
@@ -23,9 +31,18 @@ export default function Messages({ user, matches, room, setRoom }) {
 
   const send = async () => {
     const text = txt.trim();
-    if (!text) return;
-    setTxt('');
-    try { const r = await api.post(`/matches/${cur._id}/messages`, { text }); setMsgs((m) => [...m, r.data]); } catch {}
+    if (!text || sending) return;
+    setSending(true);
+    setFailed(false);
+    try {
+      const { data } = await api.post('/matches/' + cur._id + '/messages', { text });
+      if (active.current === cur._id) {
+        setTxt('');
+        setMsgs(list => list.some(m => m._id === data._id) ? list : [...list, data]);
+      }
+    } catch {
+      if (active.current === cur._id) setFailed(true);
+    } finally { setSending(false); }
   };
 
   if (!cur) return <div className="empty glass">Join or host a match to unlock its group chat.</div>;
@@ -46,11 +63,13 @@ export default function Messages({ user, matches, room, setRoom }) {
           {msgs.map((x) => (
             <div key={x._id} className={'m' + (x.user._id === user.id ? ' me' : '')}><small>{x.user.name}</small>{x.text}</div>
           ))}
-          {!msgs.length && <div className="empty">Say hi to your teammates.</div>}
+          {status && <p role="status">{status}</p>}
+          {!status && !msgs.length && <div className="empty">Say hi to your teammates.</div>}
         </div>
+        {failed && <p role="alert">Message not sent. Try again.</p>}
         <div className="send">
-          <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type a message…" onKeyDown={(e) => e.key === 'Enter' && send()} />
-          <button className="btn" onClick={send}>Send</button>
+          <input disabled={sending} aria-label="Message" maxLength={1000} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type a message…" onKeyDown={(e) => e.key === 'Enter' && send()} />
+          <button className="btn" disabled={sending} onClick={send}>Send</button>
         </div>
       </div>
     </div>

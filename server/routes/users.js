@@ -11,6 +11,7 @@ const { SPORTS, LEVELS, TIMES, DAYS } = require('../utils/constants');
 
 router.use(requireAuth);
 
+// eslint-disable-next-line no-control-regex -- remove ASCII controls from profile fields
 const strip = (s, n) => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
 const swipeLimiter = rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false,
   message: { message: 'Too many swipes. Slow down a little.' } });
@@ -35,6 +36,9 @@ router.patch('/profile', async (req, res) => {
     if (!u) return res.status(404).json({ message: 'User not found.' });
     const bad = (m) => res.status(400).json({ message: m });
 
+    if (Array.isArray(b) || ['name', 'bio', 'locality'].some(k => k in b && typeof b[k] !== 'string'))
+      return bad('Invalid profile fields.');
+    if ('clearLocation' in b && typeof b.clearLocation !== 'boolean') return bad('Invalid location option.');
     if ('name' in b) { const n = strip(b.name, 60); if (!n) return bad('Name cannot be empty.'); u.name = n; }
     if ('age' in b) {
       if (b.age === null || b.age === '') u.age = undefined;
@@ -56,7 +60,7 @@ router.patch('/profile', async (req, res) => {
     }
     await u.save();
     res.json({ user: publicUser(u) });
-  } catch (e) { res.status(500).json({ message: 'Could not save profile.' }); }
+  } catch { res.status(500).json({ message: 'Could not save profile.' }); }
 });
 
 // ---- discover: ranked candidates the user has not seen, matched with, or blocked ----
@@ -72,18 +76,18 @@ router.get('/discover', async (req, res) => {
     const cands = await User.find({
       _id: { $nin: [me._id, ...swiped, ...linked, ...(me.blocked || [])] },
       blocked: { $ne: me._id },
-    }).select(PUBLIC_FIELDS).limit(200);
+    }).select(PUBLIC_FIELDS).limit(200).lean();
     const users = cands.map((u) => card(u, me)).sort((a, b) => b.compat.score - a.compat.score).slice(0, limit);
     res.json({ users, profileIncomplete: !(me.sports && me.sports.length) });
-  } catch (e) { res.status(500).json({ message: 'Could not load players.' }); }
+  } catch { res.status(500).json({ message: 'Could not load players.' }); }
 });
 
 // ---- like / skip. A mutual like creates exactly one connection ----
 router.post('/swipe', swipeLimiter, async (req, res) => {
   try {
     const { to, action } = req.body || {};
-    if (!mongoose.isValidObjectId(to) || !['like', 'skip'].includes(action)) return res.status(400).json({ message: 'Invalid request.' });
-    if (String(to) === req.userId) return res.status(400).json({ message: 'You cannot swipe on yourself.' });
+    if (!mongoose.isObjectIdOrHexString(to) || !['like', 'skip'].includes(action)) return res.status(400).json({ message: 'Invalid request.' });
+    if (to.toLowerCase() === req.userId) return res.status(400).json({ message: 'You cannot swipe on yourself.' });
     const [me, other] = await Promise.all([User.findById(req.userId), User.findById(to)]);
     if (!me || !other) return res.status(404).json({ message: 'Player not found.' });
     if (isBlocked(me, other)) return res.status(403).json({ message: 'You cannot interact with this player.' });
@@ -92,13 +96,13 @@ router.post('/swipe', swipeLimiter, async (req, res) => {
     catch (e) { if (e.code !== 11000) throw e; }          // already decided: ignore duplicates
 
     let matched = false, connectionId = null;
-    if (action === 'like' && await Swipe.exists({ from: other._id, to: me._id, action: 'like' })) {
+    if (action === 'like' && await Swipe.exists({ from: me._id, to: other._id, action: 'like' }) && await Swipe.exists({ from: other._id, to: me._id, action: 'like' })) {
       const pair = [String(me._id), String(other._id)].sort();
       try { const c = await Connection.create({ users: pair, pair: pair.join('_') }); matched = true; connectionId = String(c._id); }
       catch (e) { if (e.code !== 11000) throw e; }          // connection already exists
     }
     res.json({ matched, connectionId, user: matched ? { id: String(other._id), name: other.name, username: other.username, avatar: other.avatar } : undefined });
-  } catch (e) { res.status(500).json({ message: 'Could not save your choice.' }); }
+  } catch { res.status(500).json({ message: 'Could not save your choice.' }); }
 });
 
 // ---- my matches ----
@@ -112,18 +116,19 @@ router.get('/connections', async (req, res) => {
       if (o && !isBlocked(me, o)) out.push({ id: String(c._id), since: c.createdAt, user: card(o, me) });
     }
     res.json(out);
-  } catch (e) { res.status(500).json({ message: 'Could not load matches.' }); }
+  } catch { res.status(500).json({ message: 'Could not load matches.' }); }
 });
 
 // ---- block a player: removes the connection and hides both of you from each other ----
 router.post('/block/:id', async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id) || req.params.id === req.userId) return res.status(400).json({ message: 'Invalid request.' });
+    req.params.id = req.params.id.toLowerCase();
+    if (!mongoose.isObjectIdOrHexString(req.params.id) || req.params.id === req.userId) return res.status(400).json({ message: 'Invalid request.' });
     await User.updateOne({ _id: req.userId }, { $addToSet: { blocked: req.params.id } });
     const pair = [req.userId, req.params.id].sort().join('_');
     await Connection.deleteOne({ pair });
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ message: 'Could not block this player.' }); }
+  } catch { res.status(500).json({ message: 'Could not block this player.' }); }
 });
 
 module.exports = router;

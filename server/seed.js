@@ -6,13 +6,15 @@ const User = require('./models/User');
 const Match = require('./models/Match');
 
 (async () => {
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/partner_dev$/.test(process.env.MONGO_URI || ''))
+    throw new Error('Seed requires the local partner_dev database.');
   await mongoose.connect(process.env.MONGO_URI);
-  const pw = await bcrypt.hash('demo1234', 10);
-  // Optional development data only. These are clearly demo accounts (password: demo1234).
+  // Display-only players. Use a separately registered account for local sign-in.
+  const pw = await bcrypt.hash(require('node:crypto').randomBytes(32).toString('hex'), 10);
   const mk = (name, email, profile) => User.findOneAndUpdate(
     { email },
     { $setOnInsert: { name, username: name.toLowerCase(), email, password: pw, locality: 'Dehradun' }, $set: profile },
-    { upsert: true, new: true });
+    { upsert: true, returnDocument: 'after' });
   const [riya, kabir, mehul] = await Promise.all([
     mk('Riya', 'riya@demo.in', { age: 22, bio: 'Badminton addict. Weekend cricket when I can.', skill: 'Intermediate', sports: ['Badminton', 'Cricket', 'Basketball'], playTimes: ['morning', 'evening'], days: ['sat', 'sun', 'wed'] }),
     mk('Kabir', 'kabir@demo.in', { age: 24, bio: 'Football every evening. Always up for a 5K run.', skill: 'Intermediate', sports: ['Football', 'Running'], playTimes: ['evening'], days: ['mon', 'wed', 'fri', 'sat'] }),
@@ -40,6 +42,6 @@ const Match = require('./models/Match');
     { title: 'Lunch-break table tennis', sport: 'Table Tennis', venue: 'Sports Club, Clock Tower', time: at(50), skill: 'Beginner', slots: 6, host: mehul._id, players: [mehul._id],
       description: 'Quick round-robin during lunch. Paddles and balls available at the club.' },
   ]);
-  console.log('Seeded 3 demo users (password: demo1234) and 6 matches.');
+  console.log('Local sample games created.');
   await mongoose.disconnect();
-})().catch((e) => { console.error(e.message); process.exit(1); });
+})().catch(() => { console.error('Seed failed. Use a local partner_dev database.'); process.exit(1); });

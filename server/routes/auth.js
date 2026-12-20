@@ -13,7 +13,7 @@ const publicUser = require('../utils/publicUser');
 const UN = /^[a-z][a-z0-9_]{2,19}$/;                 // 3-20 chars, starts with a letter
 const UN_MSG = 'Username must be 3-20 characters: letters, numbers or underscore, starting with a letter.';
 const RESERVED = ['admin', 'root', 'support', 'system', 'partnerfinder', 'partner_finder', 'null', 'undefined'];
-const clean = (s) => String(s || '').trim().toLowerCase();
+const clean = (s) => (typeof s === 'string' ? s : '').trim().toLowerCase();
 const taken = async (u) => RESERVED.includes(u) || !!(await User.exists({ username: u }));
 
 async function uniqueUsername(seed) {
@@ -39,8 +39,12 @@ router.post('/register', async (req, res) => {
   try {
     const { name, password, locality, skill } = req.body;
     const email = clean(req.body.email), username = clean(req.body.username);
-    if (!name || !email || !password || password.length < 6)
-      return res.status(400).json({ message: 'Name, email and a 6+ character password are required.' });
+    if (typeof name !== 'string' || !name.trim() || name.length > 60 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        (locality !== undefined && (typeof locality !== 'string' || locality.length > 60)) ||
+        (skill !== undefined && !require('../utils/constants').LEVELS.includes(skill)) ||
+        typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 72)
+      return res.status(400).json({ message: 'Check profile, email and password (6+ characters, up to 72 bytes).' });
     if (!UN.test(username) || RESERVED.includes(username)) return res.status(400).json({ message: UN_MSG });
     if (await User.exists({ email })) return res.status(409).json({ message: 'This email is already registered.' });
     if (await taken(username)) return res.status(409).json({ message: 'That username is taken.' });
@@ -58,27 +62,29 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const id = clean(req.body.identifier || req.body.email);
-    const user = id && await User.findOne(id.includes('@') ? { email: id } : { username: id }).select('+password');
+    if (!id || typeof req.body.password !== 'string') return res.status(400).json({ message: 'Missing login details.' });
+    const user = await User.findOne(id.includes('@') ? { email: id } : { username: id }).select('+password');
     if (!user || !user.password)
-      return res.status(401).json({ message: 'Wrong email/username or password. If you signed up with Google, use the Google button.' });
+      return res.status(401).json({ message: 'Wrong email/username or password.' });
     if (!(await bcrypt.compare(req.body.password || '', user.password)))
       return res.status(401).json({ message: 'Wrong email/username or password.' });
     await ensureUsername(user);
     res.json({ token: sign(user), user: publicUser(user) });
-  } catch (e) { res.status(500).json({ message: 'Login failed.' }); }
+  } catch { res.status(500).json({ message: 'Login failed.' }); }
 });
 
 // ---- Google sign-in ----
 router.post('/google', async (req, res) => {
   try {
     const { credential } = req.body;
-    if (!credential) return res.status(400).json({ message: 'Missing Google credential.' });
+    if (!process.env.GOOGLE_CLIENT_ID?.trim()) return res.status(503).json({ message: 'Google sign-in is disabled.' });
+    if (typeof credential !== 'string' || !credential) return res.status(400).json({ message: 'Missing Google credential.' });
     const ticket = await googleClient.verifyIdToken({
       idToken: credential,
       audience: process.env.GOOGLE_CLIENT_ID,
     });
     const p = ticket.getPayload();
-    if (!p.email_verified) return res.status(401).json({ message: 'Google email is not verified.' });
+    if (p.email_verified !== true || !p.email || !p.sub) return res.status(401).json({ message: 'Google email is not verified.' });
     const email = p.email.toLowerCase();
 
     let user = await User.findOne({ $or: [{ googleId: p.sub }, { email }] });
@@ -88,13 +94,13 @@ router.post('/google', async (req, res) => {
         username: await uniqueUsername(email.split('@')[0]),
       });
     } else {
-      if (!user.googleId) user.googleId = p.sub;
+      if (user.googleId !== p.sub) return res.status(409).json({ message: 'Use the original sign-in method.' });
       if (!user.avatar) user.avatar = p.picture || '';
       await user.save();
       await ensureUsername(user);
     }
     res.json({ token: sign(user), user: publicUser(user) });
-  } catch (e) {
+  } catch {
     res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
   }
 });

@@ -1,283 +1,39 @@
-
 # Partner-Finder
 
-### Find Your Game. Find Your Team. Play Together.
+Players need enough teammates for a game and a way to coordinate after joining. Hosts publish a venue, start time and total capacity. Players browse games, join a roster and chat. A separate discovery feature connects players who both like each other.
 
-Partner-Finder is a full-stack web application designed to connect people who share a passion for sports and fitness. It helps users discover compatible sports partners, teammates, and workout buddies based on their sporting interests, activities, skill levels, and preferences.
+[Deployed client](https://partner-finder-chi.vercel.app/) · [Architecture](ARCHITECTURE.md) · [HTTP API](API.md) · [Tests](TESTING.md) · [Security](SECURITY.md)
 
-Whether someone is looking for a football teammate, a badminton partner, a cricket group, a gym buddy, or someone to train with, Partner-Finder makes finding the right sports companion easier.
+## Local setup
 
-**Live Website:** https://partner-finder-chi.vercel.app/
+Use Node.js 24, npm and an empty local MongoDB 8 database. Run commands from the checkout root.
 
----
+~~~sh
+npm ci --prefix server
+npm ci --prefix client
+~~~
 
-## Project Goal
+Copy server/.env.example to server/.env and client/.env.example to client/.env. Set MONGO_URI to mongodb://127.0.0.1:27017/partner_dev and generate a private JWT_SECRET locally with Node crypto.randomBytes(32).toString('hex'). Keep the files untracked. Use PORT=5000 and CLIENT_URL=http://localhost:5173. Leave Google settings empty unless configuring sign-in.
 
-The goal of Partner-Finder is to create a platform where individuals can easily find sports partners, teammates, and workout buddies who share similar sporting interests and fitness goals.
+Start each command in its own terminal.
 
-The platform aims to simplify the process of finding people to play, practice, train, and participate in sports activities together.
+~~~sh
+npm run dev --prefix server
+npm run dev --prefix client
+~~~
 
-Partner-Finder brings sports enthusiasts together by providing user profiles, sports discovery, matching features, connections, and messaging functionality.
+Check http://localhost:5000/api/health and open http://localhost:5173. Register a test account. No seed is needed. Optional npm run seed --prefix server updates sample profiles only on a local partner_dev URI without query parameters. New demo players are for display. Register separately to sign in. Vite proxies /api to port 5000 in development. If changing ports, adjust CLIENT_URL and VITE_API_URL accordingly. Restart after editing environment files.
 
-From finding someone for a casual game to building a regular sports team, the platform aims to make sports participation more accessible, interactive, and enjoyable.
+## How it fits together
 
-### Our Vision
+React and Axios call Express JSON routes. Mongoose maps players, matches, messages, swipes and connections to MongoDB. Password login or verified Google sign-in returns a seven-day JWT. The server checks membership separately for chat and ownership for cancellation. See [API examples](API.md).
 
-To build a connected sports community where everyone can find people to play, train, compete, and stay active with.
+Run npm test --prefix server, npm run lint --prefix server and npm test --prefix client. The last command lints and builds the client. See [test isolation](TESTING.md).
 
-### Our Mission
+## Deployment and limits
 
-- Help users discover sports partners with similar interests and skill levels.
-- Make finding teammates and workout buddies easier.
-- Encourage participation in sports, fitness, and physical activities.
-- Connect individuals through shared sporting interests.
-- Provide tools for profile creation, sports discovery, matching, and communication.
-- Promote an active, healthy, and collaborative sporting community.
+The existing setup uses Vercel for client/dist (client root, npm run build), Render for the server (server root, npm ci then npm start) and an external MongoDB database. Configure the HTTPS API URL at build time and allowed client origins on the server. Production builds including vite preview fall back to the hosted API, so set VITE_API_URL explicitly for local preview. Use Node 24 and check database compatibility before rollout. CI does not deploy.
 
----
+Polling is simple but introduces delay and repeat reads. Listings lack pagination, discovery ranks a sample and chat shows the latest 200 messages. A connection does not create a private chat. This personal project has no open-source license.
 
-## Features
-
-- **User Authentication:** Secure registration and login functionality.
-- **Google Authentication:** Sign in using Google.
-- **User Profiles:** Create and manage personal profiles.
-- **Sports Preferences:** Showcase sporting interests and activities.
-- **Discover People:** Explore profiles of other sports enthusiasts.
-- **Partner Matching:** Discover potential sports partners based on shared interests and compatibility.
-- **Connections:** Manage sports connections and matches.
-- **Messaging:** Communicate with potential teammates and sports partners.
-- **AI Chat Assistant:** Access an integrated chat assistant.
-- **Responsive Design:** Enjoy a modern interface across different screen sizes.
-- **Protected API Routes:** Secure backend access through authentication middleware.
-
-## Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| React.js | Frontend user interface |
-| Vite | Frontend development and build tool |
-| Node.js | Backend runtime |
-| Express.js | REST API framework |
-| MongoDB Atlas | Cloud database |
-| Mongoose | Database object modeling |
-| JWT | Authentication |
-| Google OAuth | Google sign-in |
-| CSS | Styling and responsive design |
-| Vercel | Frontend deployment |
-| Render | Backend deployment |
-
-## Project Structure
-
-```text
-partner-finder/
-│
-├── client/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── Auth.jsx
-│   │   ├── Dashboard.jsx
-│   │   ├── Discover.jsx
-│   │   ├── Messages.jsx
-│   │   ├── ProfilePage.jsx
-│   │   ├── MatchesHub.jsx
-│   │   ├── api.js
-│   │   └── index.css
-│   │
-│   ├── index.html
-│   └── package.json
-│
-├── server/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   ├── utils/
-│   ├── server.js
-│   ├── seed.js
-│   └── package.json
-│
-└── README.md
-```
-
-## Getting Started
-
-Follow these instructions to run Partner-Finder locally.
-
-### Prerequisites
-
-Make sure you have installed:
-
-- Node.js
-- npm
-- MongoDB Atlas account
-- Google OAuth credentials (if using Google authentication)
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/atharva31-alt/partner-finder.git
-cd partner-finder
-```
-
-### 2. Install Backend Dependencies
-
-```bash
-cd server
-npm install
-```
-
-### 3. Configure Backend Environment Variables
-
-Create a `.env` file inside the `server` directory.
-
-```env
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-GOOGLE_CLIENT_ID=your_google_client_id
-CLIENT_URL=http://localhost:5173
-```
-
-Replace the placeholder values with your actual credentials.
-
-### 4. Start the Backend
-
-```bash
-npm start
-```
-
-The backend will run at:
-
-```text
-http://localhost:5000
-```
-
-### 5. Install Frontend Dependencies
-
-Open another terminal and navigate to the client directory:
-
-```bash
-cd client
-npm install
-```
-
-### 6. Configure Frontend Environment Variables
-
-Create a `.env` file inside the `client` directory.
-
-```env
-VITE_API_URL=http://localhost:5000/api
-```
-
-### 7. Start the Frontend
-
-```bash
-npm run dev
-```
-
-Open the application in your browser:
-
-```text
-http://localhost:5173
-```
-
-Partner-Finder should now be running locally.
-
----
-
-## Environment Variables
-
-Never commit `.env` files or expose private credentials in your repository.
-
-| Variable | Description |
-|---|---|
-| `MONGO_URI` | MongoDB Atlas connection string |
-| `JWT_SECRET` | Secret used for JWT authentication |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
-| `CLIENT_URL` | Frontend application URL |
-| `VITE_API_URL` | Backend API base URL used by the frontend |
-
----
-
-## Deployment
-
-Partner-Finder is deployed using the following services:
-
-| Service | Platform | URL |
-|---|---|---|
-| Frontend | Vercel | https://partner-finder-chi.vercel.app/ |
-| Backend | Render | https://partner-finder-api.onrender.com |
-| Database | MongoDB Atlas | Cloud-hosted |
-
-### Frontend Deployment
-
-**Platform:** Vercel
-
-Configuration:
-
-- Root Directory: `client`
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Environment Variable: `VITE_API_URL`
-
-### Backend Deployment
-
-**Platform:** Render
-
-Configuration:
-
-- Root Directory: `server`
-- Build Command: `npm install`
-- Start Command: `npm start`
-
-Configure the backend environment variables in the Render dashboard.
-
----
-
-## Security
-
-- Environment variables are used for sensitive configuration.
-- Authentication uses JSON Web Tokens.
-- Protected API routes use authentication middleware.
-- Database credentials must never be committed to source control.
-- Google authentication is configured through OAuth credentials.
-
----
-
-## Future Improvements
-
-- Advanced sports partner recommendations.
-- Sports-based discovery filters.
-- Skill-level-based partner matching.
-- Location-based sports partner discovery.
-- Team creation and group activities.
-- Sports event and match scheduling.
-- Improved real-time messaging.
-- Enhanced mobile experience.
-- Community features for sports enthusiasts.
-
----
-
-## Author
-
-**Atharva Anand**
-
-GitHub: [@atharva31-alt](https://github.com/atharva31-alt)
-
----
-
-## License
-
-This project is currently available as a personal project. Add an open-source license if you intend to permit reuse, modification, or redistribution.
-
----
-
-<p align="center">
-  <strong>Partner-Finder</strong>
-  <br>
-  Find Your Game. Find Your Team. Play Together.
-</p>
-
-<p align="center">
-  Built to bring sports enthusiasts together.
-</p>
+Author — Atharva Anand
