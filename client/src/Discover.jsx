@@ -142,7 +142,7 @@ function MyMatches({ toast }) {
   const load = useCallback(() => api.get('/users/connections').then((r) => setList(r.data)).catch(() => setList([])), []);
   useEffect(() => { load(); }, [load]);
   const block = async (id, name) => {
-    if (!confirm(`Block ${name}? They will be removed from your matches and hidden from each other.`)) return;
+    if (!confirm(`Block ${name}? This permanently removes your private chat for both of you. Shared game chats remain visible.`)) return;
     try { await api.post('/users/block/' + id); toast(name + ' blocked'); load(); } catch { toast('Could not block this player'); }
   };
   if (!list) return <div className="empty">Loading matches…</div>;

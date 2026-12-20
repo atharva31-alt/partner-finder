@@ -54,6 +54,9 @@ try {
     await p.screenshot({ path: dir + '/' + name + '.png', fullPage: true });
     const excess = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(excess, name).toBeLessThanOrEqual(0);
+    const clipped = await p.locator('.side:visible, .mtop:visible, .side .brand:visible, .mtop .brand:visible')
+      .evaluateAll(nodes => nodes.filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.className));
+    expect(clipped, name).toEqual([]);
     console.log(name);
   }
   async function register(name, width) {

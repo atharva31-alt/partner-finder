@@ -23,7 +23,7 @@ nav a:hover{color:var(--tx);transform:translateY(-2px)}nav a.on{background:linea
 .btn:hover::after{left:130%}
 .btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none}.btn.r{background:var(--bad);box-shadow:none}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .ib{width:42px;height:42px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:18px;cursor:pointer;position:relative;transition:.25s}.ib:hover{transform:rotate(-12deg) scale(1.1)}
-.dot{position:absolute;top:-4px;right:-4px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;min-width:18px;height:18px;line-height:18px;font-weight:700}
+.dot{position:absolute;top:0;right:0;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;min-width:18px;height:18px;line-height:18px;font-weight:700}
 input,select,textarea{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;outline:0;transition:.2s}
 input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 4px rgba(255,139,50,.18)}
 label{display:block;font-size:13px;color:var(--mu);font-weight:600;margin:12px 0 5px}
@@ -434,7 +434,10 @@ summary{padding:14px 0;cursor:pointer;font-weight:600}
 .main input[type=checkbox]{appearance:auto;accent-color:var(--ac);width:18px!important;height:18px;padding:0;vertical-align:middle}
 .main .nudge{display:grid;grid-template-columns:auto 1fr}
 .nudge b{grid-column:2;margin:0}
-.side .brand{font-size:1.24rem;white-space:nowrap;gap:8px}
+.side .brand{font-size:1.02rem;white-space:nowrap;gap:8px;letter-spacing:0}
+.side .brand .bi{width:40px;height:40px;border-radius:12px}
+.side .brand:hover{transform:none}
+.main .nudge b{white-space:normal}
 .side .brand .bi,.mtop .brand .bi{flex:none}
 .bnav a{overflow-wrap:normal}
 #toasts{pointer-events:none}
