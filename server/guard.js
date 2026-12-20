@@ -64,6 +64,7 @@ const schemas = {
   save: { saved: z.boolean() },
 };
 const query = {
+  rooms: { before: id.optional() },
   matches: {
     before: id.optional(),
     limit: z

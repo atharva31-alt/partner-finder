@@ -137,13 +137,13 @@ function Swipe({ toast, goMatches }) {
   );
 }
 
-function MyMatches({ toast }) {
+function MyMatches({ toast, forgetPlayer }) {
   const [list, setList] = useState(null);
   const load = useCallback(() => api.get('/users/connections').then((r) => setList(r.data)).catch(() => setList([])), []);
   useEffect(() => { load(); }, [load]);
   const block = async (id, name) => {
-    if (!confirm(`Block ${name}? This permanently removes your private chat for both of you. Shared game chats remain visible.`)) return;
-    try { await api.post('/users/block/' + id); toast(name + ' blocked'); load(); } catch { toast('Could not block this player'); }
+    if (!confirm(`Block ${name}? Both of you lose access to this private chat. Unblocking requires new mutual likes to start a fresh chat. Shared game chats remain visible.`)) return;
+    try { await api.post('/users/block/' + id); forgetPlayer(id); toast(name + ' blocked'); load(); } catch { toast('Could not block this player'); }
   };
   if (!list) return <div className="empty">Loading matches…</div>;
   if (!list.length) return <div className="glass empty-card"><span className="em"><Ic n="heart" s={56} /></span><h3>No matches yet</h3><p className="meta">Like players on the Discover tab. When they like you back, they appear here.</p></div>;
@@ -165,7 +165,7 @@ function MyMatches({ toast }) {
   );
 }
 
-export default function Discover({ toast }) {
+export default function Discover({ toast, forgetPlayer }) {
   const [tab, setTab] = useState('discover');
   return (
     <>
@@ -174,7 +174,7 @@ export default function Discover({ toast }) {
         <button className={tab === 'discover' ? 'on' : ''} onClick={() => setTab('discover')}>Discover</button>
         <button className={tab === 'matches' ? 'on' : ''} onClick={() => setTab('matches')}>My matches</button>
       </div>
-      {tab === 'discover' ? <Swipe toast={toast} goMatches={() => setTab('matches')} /> : <MyMatches toast={toast} />}
+      {tab === 'discover' ? <Swipe toast={toast} goMatches={() => setTab('matches')} /> : <MyMatches toast={toast} forgetPlayer={forgetPlayer} />}
     </>
   );
 }

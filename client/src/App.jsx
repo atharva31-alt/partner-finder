@@ -207,9 +207,16 @@ export default function App() {
   const [inbox, setInbox] = useState([]);
   const [inboxError, setInboxError] = useState(false);
   const knownRooms = useRef(null);
+  const inboxRequest = useRef(0);
+  const forgetPlayer = id => {
+    inboxRequest.current++;
+    setInbox(list => list.filter(room => room.player !== id));
+  };
   const refresh = useCallback(async () => {
+    const request = ++inboxRequest.current;
     try {
       const { data } = await api.get('/social/inbox');
+      if (request !== inboxRequest.current) return;
       if (knownRooms.current)
         for (const room of data) {
           if (!knownRooms.current.has(room.id)) notify('New connection', room.name + ' can now message you');
@@ -218,7 +225,7 @@ export default function App() {
       setInbox(data);
       setInboxError(false);
     } catch {
-      setInboxError(true);
+      if (request === inboxRequest.current) setInboxError(true);
     }
   }, [notify]);
   useEffect(() => {
@@ -297,7 +304,7 @@ export default function App() {
               </button>
             </div>
             {route === 'dashboard' && <Dashboard {...common} inbox={inbox} />}
-            {route === 'discover' && <Discover toast={toast} />}
+            {route === 'discover' && <Discover toast={toast} forgetPlayer={forgetPlayer} />}
             {['matches', 'create', 'hosted', 'joined'].includes(route) && (
               <MatchesHub
                 tab={route === 'matches' ? 'joined' : route}

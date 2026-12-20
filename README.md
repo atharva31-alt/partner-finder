@@ -20,7 +20,7 @@ Copy the two .env.example files to .env in their respective directories. Follow 
 1. Register each player, add sports and playing times, then check the compatibility breakdown in Discover.
 2. Host a future game in Matches. Save and join it with the second account. Send a group message from the game card.
 3. Like each other and open Messages. Send a private message and open the other inbox to see the unread count and read receipt.
-4. Try blocking with disposable accounts only. This removes both players’ private history. Shared game rosters and group chats remain.
+4. Block a test player. Both lose access to the private chat. Unblock under My Profile → Blocked players. A new mutual like starts an empty chat. Existing messages are retained on the server. Shared game rosters and chats remain available after kickoff.
 
 For an automated demo, npm run journey --prefix client provisions its own temporary database and saves screenshots. See TESTING.md for browser prerequisites.
 

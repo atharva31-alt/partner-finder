@@ -68,6 +68,58 @@ export function Player({ id, toast, own = false }) {
   );
 }
 
+function BlockedPlayers({ toast }) {
+  const [list, setList] = useState(null);
+  const [failed, setFailed] = useState(false);
+  async function load() {
+    setFailed(false);
+    try {
+      setList((await api.get('/users/blocked')).data);
+    } catch {
+      setFailed(true);
+    }
+  }
+  async function unblock(id) {
+    try {
+      await api.post('/users/unblock/' + id);
+      setList((rows) => rows.filter((u) => u._id !== id));
+      toast('Unblocked. New mutual likes are required for private chat.');
+    } catch {
+      toast('Could not unblock player.');
+    }
+  }
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open) load();
+      }}
+    >
+      <summary>Blocked players</summary>
+      {failed ? (
+        <button className="chip" onClick={load}>
+          Retry
+        </button>
+      ) : !list ? (
+        'Loading…'
+      ) : !list.length ? (
+        'No blocked players.'
+      ) : (
+        <>
+          <p>Unblocking allows discovery again. Old private messages stay unavailable.</p>
+          {list.map((u) => (
+            <p key={u._id}>
+              @{u.username}{' '}
+              <button className="chip" onClick={() => unblock(u._id)}>
+                Unblock
+              </button>
+            </p>
+          ))}
+        </>
+      )}
+    </details>
+  );
+}
+
 export function Settings({ user, setUser, toast }) {
   const [image, setImage] = useState(null),
     [zoom, setZoom] = useState(1);
@@ -126,6 +178,7 @@ export function Settings({ user, setUser, toast }) {
   }
   return (
     <div className="settings">
+      <BlockedPlayers toast={toast} />
       <Player own id={user.id} toast={toast} />
       <label>
         Change photo

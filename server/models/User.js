@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
+  relationshipVersion: Number,
   revision:{type:Number,default:0},
   hidden:{type:Boolean,default:false},
   saved:[{type:mongoose.Schema.Types.ObjectId,ref:'Match'}],

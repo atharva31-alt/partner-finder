@@ -237,7 +237,32 @@ test('private conversations require a live connection, serialize retries and res
   await call(b, 'post', 'users/block/' + host.user.id).expect(200);
   await call(host, 'get', path).expect(403);
   await call(b, 'post', path).send(msg).expect(403);
-  assert.equal(await mongoose.model('Direct').countDocuments(), 0);
+  assert.equal(await mongoose.model('Direct').countDocuments({ room: connectionId }), 1);
+  assert.deepEqual((await call(host, 'get', 'social/inbox')).body, []);
+  const blocked = (await call(b, 'get', 'users/blocked').expect(200)).body;
+  assert.deepEqual(blocked, [{ _id: host.user.id, username: host.user.username }]);
+  await call(host, 'post', 'users/unblock/' + b.user.id).expect(204);
+  await call(host, 'post', 'users/swipe').send({ to: b.user.id, action: 'like' }).expect(403);
+  await call(b, 'post', 'users/unblock/' + host.user.id).expect(204);
+  await call(b, 'get', path).expect(403);
+  assert.equal((await like(host, b)).body.matched, false);
+  const fresh = (await like(b, host)).body.connectionId;
+  assert.ok(fresh && fresh !== connectionId);
+  assert.deepEqual((await call(host, 'get', 'social/' + fresh + '/direct').expect(200)).body, []);
+  await call(host, 'get', path).expect(403);
+  await call(b, 'post', 'social/' + connectionId + '/read')
+    .send({ through: 1 })
+    .expect(403);
+  await Promise.all([
+    call(host, 'post', 'users/block/' + b.user.id).expect(200),
+    call(b, 'post', 'social/' + fresh + '/direct')
+      .send(msg)
+      .expect([200, 403]),
+  ]);
+  await call(b, 'post', 'users/block/' + host.user.id).expect(200);
+  await call(host, 'post', 'users/unblock/' + b.user.id).expect(204);
+  await call(b, 'post', 'users/swipe').send({ to: host.user.id, action: 'like' }).expect(403);
+  await call(b, 'get', 'social/' + fresh + '/direct').expect(403);
 });
 test('only decoded photos update the authenticated user', async () => {
   const post = (bytes) => call(a, 'post', 'social/avatar').type('image/png').send(bytes);
@@ -264,21 +289,127 @@ test('password change, logout and shared attempt limit', async () => {
       .expect(i === 8 ? 429 : 401);
 });
 
-test('origin, security headers, pagination and IP counters',async()=>{
- await api.get('/api/health').set('Origin','https://disallowed.example').expect(403);
- await api.get('/api/health').expect('X-Content-Type-Options','nosniff').expect(200);
- await call(a,'get','matches?limit=-1').expect(400);
- const first=await call(a,'get','matches?limit=1').expect(200);
- assert.equal(first.body.length,1);
- const next=await call(a,'get','matches?limit=1&before='+first.body[0]._id).expect(200);
- assert.notEqual(first.body[0]._id,next.body[0]._id);
- const {exceeded}=require('../guard');
- const counts=await Promise.all(Array.from({length:5},()=>exceeded('ip:test',3,60)));
- assert.equal(counts.filter(Boolean).length,2);
+test('origin, security headers, pagination and IP counters', async () => {
+  await api.get('/api/health').set('Origin', 'https://disallowed.example').expect(403);
+  await api.get('/api/health').expect('X-Content-Type-Options', 'nosniff').expect(200);
+  await call(a, 'get', 'matches?limit=-1').expect(400);
+  const first = await call(a, 'get', 'matches?limit=1').expect(200);
+  assert.equal(first.body.length, 1);
+  const next = await call(a, 'get', 'matches?limit=1&before=' + first.body[0]._id).expect(200);
+  assert.notEqual(first.body[0]._id, next.body[0]._id);
+  const { exceeded } = require('../guard');
+  const counts = await Promise.all(Array.from({ length: 5 }, () => exceeded('ip:test', 3, 60)));
+  assert.equal(counts.filter(Boolean).length, 2);
 });
-test('group send racing cancellation cannot leave orphaned messages',async()=>{
- const path=await create();
- const [send]=await Promise.all([call(host,'post',path+'/messages').send({text:'See you there'}),call(host,'delete',path).expect(200)]);
- assert.ok([201,403].includes(send.status));
- assert.equal(await Message.countDocuments({match:path.split('/')[1]}),0);
+test('group send racing cancellation cannot leave orphaned messages', async () => {
+  const path = await create();
+  const [send] = await Promise.all([
+    call(host, 'post', path + '/messages').send({ text: 'See you there' }),
+    call(host, 'delete', path).expect(200),
+  ]);
+  assert.ok([201, 403].includes(send.status));
+  assert.equal(await Message.countDocuments({ match: path.split('/')[1] }), 0);
+});
+
+test('kickoff closes discovery and joining but preserves only participant rooms', async () => {
+  const path = await create();
+  const id = path.split('/')[1];
+  await call(a, 'post', path + '/join').expect(200);
+  await Match.updateOne({ _id: id }, { time: new Date(0) });
+  const hasRoom = async (u, url) => (await call(u, 'get', url).expect(200)).body.some((m) => m._id === id);
+  assert.equal(await hasRoom(a, 'matches'), false);
+  assert.equal(await hasRoom(a, 'matches/rooms'), true);
+  assert.equal(await hasRoom(b, 'matches/rooms'), false);
+  await call(b, 'post', path + '/join').expect(400);
+  await call(a, 'post', path + '/messages')
+    .send({ text: 'Here' })
+    .expect(201);
+  await call(host, 'get', path + '/messages').expect(200);
+  await call(b, 'get', path + '/messages').expect(403);
+  await call(host, 'delete', path).expect(200);
+  assert.equal(await hasRoom(a, 'matches/rooms'), false);
+});
+
+test('Render startup requires explicit proxy depth and canonical origins', () => {
+  const { validate } = require('../config');
+  const { JWT_SECRET } = process.env;
+  const valid = {
+    RENDER: 'true',
+    TRUST_PROXY_HOPS: '1',
+    MONGO_URI: 'mongodb://localhost/test',
+    JWT_SECRET,
+    CLIENT_URL: 'https://staging.example.test',
+  };
+  validate(valid);
+  for (const opts of [
+    { TRUST_PROXY_HOPS: undefined },
+    { TRUST_PROXY_HOPS: '0' },
+    { TRUST_PROXY_HOPS: 'true' },
+    { CLIENT_URL: 'http://example.test' },
+    { CLIENT_URL: 'https://example.test/path' },
+    { CLIENT_URL: 'https://*.example.test' },
+    { GOOGLE_CLIENT_ID: 'invalid' },
+  ])
+    assert.throws(() => validate({ ...valid, ...opts }));
+});
+
+test('IP throttling separates clients behind a single trusted hop and ignores untrusted prefixes', async (t) => {
+  const app = require('../app');
+  const original = app.get('trust proxy');
+  t.after(() => app.set('trust proxy', original));
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const attempt = (ip) => api.post('/api/auth/register').set('X-Forwarded-For', ip).send({});
+  app.set('trust proxy', 1);
+  for (let i = 1; i <= 10; i++) await attempt('192.0.2.' + i + ', 198.51.100.10').expect(400);
+  await attempt('192.0.2.99, 198.51.100.10').expect(429);
+  await attempt('198.51.100.11').expect(400);
+  app.set('trust proxy', 0);
+  await attempt('198.51.100.10').expect(400);
+  await api
+    .options('/api/auth/login')
+    .set('Origin', 'http://localhost:5173')
+    .set('Access-Control-Request-Method', 'POST')
+    .expect('Access-Control-Allow-Origin', 'http://localhost:5173')
+    .expect(204);
+});
+
+test('Google library checks signature, audience, expiry and issuer with a disposable signing key', async (t) => {
+  const { OAuth2Client } = require('google-auth-library');
+  const { publicKey, privateKey } = require('node:crypto').generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+  });
+  const audience = '1234-isolated.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_ID = audience;
+  t.after(() => {
+    delete process.env.GOOGLE_CLIENT_ID;
+  });
+  t.mock.method(OAuth2Client.prototype, 'getFederatedSignonCertsAsync', async () => ({
+    certs: { fixture: publicKey.export({ type: 'spki', format: 'pem' }) },
+  }));
+  const send = (fields = {}, key = privateKey) => {
+    const credential = jwt.sign(
+      {
+        email: 'signed@example.test',
+        name: 'Signed',
+        sub: 'signed-fixture',
+        email_verified: true,
+        iss: 'https://accounts.google.com',
+        aud: audience,
+        exp: Math.floor(Date.now() / 1000) + 600,
+        ...fields,
+      },
+      key,
+      { algorithm: 'RS256', keyid: 'fixture' },
+    );
+    return api.post('/api/auth/google').send({ credential });
+  };
+  await send({ aud: 'different' }).expect(401);
+  await send({ iss: 'https://invalid.example' }).expect(401);
+  await send({ exp: Math.floor(Date.now() / 1000) - 3600 }).expect(401);
+  await send(
+    {},
+    require('node:crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey,
+  ).expect(401);
+  await send().expect(200);
 });

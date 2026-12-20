@@ -10,6 +10,14 @@ router.param('id', require('../guard').param);
 router.use(requireAuth);
 const transaction = (fn) => require('mongoose').connection.transaction(fn);
 
+// Chat membership survives kickoff. Only send room metadata, never other rosters.
+router.get('/rooms', async (req, res) => {
+  const filter = { players: req.userId };
+  if (req.query.before) filter._id = { $lt: req.query.before };
+  const rooms = await Match.find(filter).sort('-_id').limit(100).select('title sport time players').lean();
+  res.json(rooms.map(({ players, ...room }) => ({ ...room, count: players.length })));
+});
+
 // All upcoming matches
 router.get('/', async (req, res) => {
   const filter = { time: { $gt: new Date() } };

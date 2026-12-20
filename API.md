@@ -59,4 +59,8 @@ All require authentication. IDs are lowercase, 24 hexadecimal characters. Send o
 | POST /social/:id/report | Player ID, reason (3–400), 201 |
 | POST /social/avatar | Raw JPEG or PNG, matching Content-Type, up to 3 MiB, 16 MP and 6000 px per side, returns self |
 
-POST /users/block/:id deletes the connection and its direct messages. There is no unblock workflow. Profile hiding leaves existing connections and roster information available.
+GET /matches/rooms lists only games the caller belongs to, including started games. Each page has up to 100 room summaries with title, sport, time, count and _id. For the next page pass before equal to the last _id. Upcoming matches remain separate.
+
+POST /users/block/:id revokes both players’ access, retires the connection and clears pair decisions. GET /users/blocked returns the caller’s own blocked list with only _id and username. POST /users/unblock/:id returns 204 and clears only the caller’s block. New mutual likes start a new room. Previous messages remain inaccessible through the app.
+
+ Profile hiding leaves existing connections and roster information available.

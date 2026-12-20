@@ -1,16 +1,5 @@
 require('dotenv').config();
-const env = process.env;
-if (
-  !/^[0-3]$/.test(env.TRUST_PROXY_HOPS || '0') ||
-  !/^mongodb(\+srv)?:\/\//.test(env.MONGO_URI || '') ||
-  (env.NODE_ENV === 'production' &&
-    (!env.CLIENT_URL ||
-      env.CLIENT_URL.split(',').some(
-        (s) => !/^https:\/\//.test(s.trim()) || new URL(s.trim()).origin !== s.trim(),
-      ))) ||
-  (env.JWT_SECRET?.trim().length || 0) < 32
-)
-  throw new Error('Set JWT_SECRET and MONGO_URI before starting.');
+require('./config').validate(process.env);
 const mongoose = require('mongoose');
 const app = require('./app');
 mongoose

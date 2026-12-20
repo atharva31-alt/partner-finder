@@ -1,5 +1,7 @@
 // Run from client. Never load project .env files or start the production entry point.
-import { createServer } from 'vite';
+import { build } from 'vite';
+import { readFileSync } from 'node:fs';
+import { deployment } from './deployment.mjs';
 import { chromium, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -29,17 +31,43 @@ try {
   server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
-  vite = await createServer({
-    envDir: false,
-    server: {
-      host: '127.0.0.1',
-      port: 5197,
-      strictPort: true,
-      proxy: { '/api': 'http://127.0.0.1:' + server.address().port },
-    },
+  // Exercise the built client against a separate loopback origin with the real CSP and CORS.
+  const web = require('express')();
+  const headers = JSON.parse(readFileSync('vercel.json','utf8')).headers[0].headers;
+  web.use((req,res,next) => {
+    for (const {key,value} of headers) res.set(key,value);
+    next();
   });
-  await vite.listen();
+  const output = resolve(dir,'build');
+  web.use(require('express').static(output,{etag:false,lastModified:false}));
+  vite = await new Promise(resolve => {
+    const s = web.listen(5197,'127.0.0.1',()=>resolve(s));
+  });
+  process.env.PF_ISOLATED_BUILD = '1';
+  const compile = () => build({envDir:false, logLevel:'error', build:{outDir:output}});
+  const preview = {VERCEL_ENV:'preview',VITE_API_URL:'https://staging.example.test/api'};
+  expect(deployment(preview).policy).toContain("connect-src 'self' https://accounts.google.com https://staging.example.test;");
+  for (const url of ['https://*.example','http://remote.example','https://host.example/api?token=x','https://user@host.example','//example.test','/api']) {
+    expect(()=>deployment({...preview,VITE_API_URL:url})).toThrow();
+  }
+  expect(()=>deployment({VERCEL_ENV:'production'})).toThrow();
+  expect(deployment({}).baseURL).toBe('/api');
+  process.env.VERCEL_ENV='preview';
+  process.env.VITE_API_URL='';
+  await compile();
   browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chrome' } : {});
+  const setup = await browser.newPage();
+  const apiRequests = [];
+  setup.on('request',request=>{if(request.url().includes('/api/'))apiRequests.push(request.url());});
+  await setup.route('https://**/*',r=>r.abort());
+  const response = await setup.goto(origin);
+  expect(response.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  await expect(setup.getByText('Preview unavailable')).toBeVisible();
+  expect(apiRequests).toHaveLength(0);
+  await setup.close();
+  delete process.env.VERCEL_ENV;
+  process.env.VITE_API_URL = 'http://127.0.0.1:'+server.address().port;
+  await compile();
   const button = (p, name) => p.getByRole('button', { name, exact: true }).last().click();
   const nav = async (p, route) => {
     await p
@@ -76,6 +104,10 @@ try {
     });
     await p.route('https://**/*', (r) => r.fulfill({ status: 200, body: '', contentType: 'text/css' }));
     await p.goto(origin);
+    const policy = await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(policy).toContain(process.env.VITE_API_URL);
+    expect(policy).toContain("script-src 'self' https://accounts.google.com");
+    expect(policy).not.toContain('onrender.com');
     await button(p, 'Register');
     await snap(p, 'registration-' + width);
     for (const [key, value] of Object.entries({
@@ -115,6 +147,14 @@ try {
   await nav(b, 'joined');
   await button(b, 'Leave');
   await expect(b.getByText('You left the match')).toBeVisible();
+  await mongoose.model('Match').updateOne({title:'Evening five-a-side'}, {time:new Date(Date.now()-60000)});
+  await a.reload();
+  await nav(a, 'messages');
+  await button(a, 'Game chats');
+  await expect(a.getByText('I will bring the ball.',{exact:false})).toBeVisible();
+  await a.getByLabel('Message',{exact:true}).fill('At the pitch');
+  await button(a,'Send');
+  await expect(a.getByText('At the pitch',{exact:false})).toBeVisible();
   await nav(b, 'profile');
   await b.getByLabel('Biography').fill('Looking for a weekend game');
   await button(b, 'Tennis');
@@ -142,6 +182,7 @@ try {
   }
   await button(b, 'View my matches');
   await nav(a, 'messages');
+  await button(a,'Players');
   await a.getByRole('button', { name: /Aman/ }).click();
   await a.getByLabel('Private message').fill('Tennis on Saturday?');
   await button(a, 'Send');
@@ -168,12 +209,53 @@ try {
   await button(b, 'Block');
   await expect(b.getByText('No matches yet')).toBeVisible();
   await expect(a.locator('.thread')).toHaveCount(0, { timeout: 10000 });
+  await nav(b,'profile');
+  await b.getByText('Blocked players',{exact:true}).click();
+  await button(b,'Unblock');
+  await expect(b.getByText('No blocked players.')).toBeVisible();
+  await nav(b,'messages');
+  await expect(b.getByText(/Mutual likes unlock/)).toBeVisible();
+  await nav(b,'discover');
+  await expect(b.getByRole('button',{name:'Like',exact:true})).toBeVisible();
+  // Separate browser identity fixture. No external accounts or production keys.
+  const audience='1234-isolated.apps.googleusercontent.com';
+  process.env.VITE_GOOGLE_CLIENT_ID=audience;
+  process.env.GOOGLE_CLIENT_ID=audience;
+  const {publicKey, privateKey}=require('node:crypto').generateKeyPairSync('rsa',{modulusLength:2048});
+  const {OAuth2Client}=require('google-auth-library');
+  OAuth2Client.prototype.getFederatedSignonCertsAsync=async()=>({
+    certs:{test:publicKey.export({format:'pem',type:'spki'})}
+  });
+  const credential=require('jsonwebtoken').sign({
+    sub:'browser-fixture',iss:'https://accounts.google.com',aud:audience,name:'Taylor',
+    email:'taylor@example.test',email_verified:true
+  },privateKey,{algorithm:'RS256',keyid:'test',expiresIn:600});
+  await compile();
+  const google=await browser.newPage();
+  google.setDefaultTimeout(8000);
+  await google.route('https://**/*',route=>route.fulfill({body:'',contentType:'text/css'}));
+  await google.route('https://accounts.google.com/gsi/client*',route=>route.fulfill({
+    contentType:'application/javascript',
+    body:`window.google={accounts:{id:{
+      initialize(options){this.options=options},
+      renderButton(container){
+        if(this.options.client_id!==${JSON.stringify(audience)})throw Error('Incorrect audience');
+        const button=document.createElement('button');
+        button.textContent='Test Google sign-in';
+        button.onclick=()=>this.options.callback({credential:${JSON.stringify(credential)}});
+        container.append(button);
+      },cancel(){}
+    }}};`
+  }));
+  await google.goto(origin);
+  await button(google,'Test Google sign-in');
+  await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
+  await google.close();
   expect(errors).toEqual([]);
   console.log('Browser journeys completed');
 } finally {
   console.log('Browser diagnostics', errors);
-  for (const p of browser?.contexts().flatMap((c) => c.pages()) || [])
-    console.log(new URL(p.url()).hash, (await p.locator('body').innerText()).slice(-230));
+
   await browser?.close();
   await vite?.close();
   server?.close();
