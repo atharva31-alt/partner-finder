@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const mongoose = require('mongoose');
-const rateLimit = require('express-rate-limit');
+
 const User = require('../models/User');
 const Swipe = require('../models/Swipe');
 const Connection = require('../models/Connection');
@@ -9,12 +9,12 @@ const publicUser = require('../utils/publicUser');
 const { score } = require('../services/compat');
 const { SPORTS, LEVELS, TIMES, DAYS } = require('../utils/constants');
 
+router.param('id',require('../guard').param);
 router.use(requireAuth);
 
 // eslint-disable-next-line no-control-regex -- remove ASCII controls from profile fields
 const strip = (s, n) => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
-const swipeLimiter = rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false,
-  message: { message: 'Too many swipes. Slow down a little.' } });
+
 const PUBLIC_FIELDS = 'name username avatar age locality bio sports skill playTimes days lat lng blocked';
 
 // What other players are allowed to see. Coordinates and email are never included.
@@ -44,6 +44,7 @@ router.patch('/profile', async (req, res) => {
       if (b.age === null || b.age === '') u.age = undefined;
       else { const a = Number(b.age); if (!Number.isInteger(a) || a < 13 || a > 100) return bad('Age must be between 13 and 100.'); u.age = a; }
     }
+    if ('hidden' in b) u.hidden=b.hidden;
     if ('bio' in b) u.bio = strip(b.bio, 200);
     if ('locality' in b) u.locality = strip(b.locality, 60);
     if ('skill' in b) { if (!LEVELS.includes(b.skill)) return bad('Invalid skill level.'); u.skill = b.skill; }
@@ -75,7 +76,7 @@ router.get('/discover', async (req, res) => {
     ]);
     const cands = await User.find({
       _id: { $nin: [me._id, ...swiped, ...linked, ...(me.blocked || [])] },
-      blocked: { $ne: me._id },
+      hidden:{$ne:true}, blocked: { $ne: me._id },
     }).select(PUBLIC_FIELDS).limit(200).lean();
     const users = cands.map((u) => card(u, me)).sort((a, b) => b.compat.score - a.compat.score).slice(0, limit);
     res.json({ users, profileIncomplete: !(me.sports && me.sports.length) });
@@ -83,13 +84,13 @@ router.get('/discover', async (req, res) => {
 });
 
 // ---- like / skip. A mutual like creates exactly one connection ----
-router.post('/swipe', swipeLimiter, async (req, res) => {
+router.post('/swipe', async (req, res) => {
   try {
     const { to, action } = req.body || {};
     if (!mongoose.isObjectIdOrHexString(to) || !['like', 'skip'].includes(action)) return res.status(400).json({ message: 'Invalid request.' });
     if (to.toLowerCase() === req.userId) return res.status(400).json({ message: 'You cannot swipe on yourself.' });
     const [me, other] = await Promise.all([User.findById(req.userId), User.findById(to)]);
-    if (!me || !other) return res.status(404).json({ message: 'Player not found.' });
+    if (!me || !other || other.hidden) return res.status(404).json({ message: 'Player not found.' });
     if (isBlocked(me, other)) return res.status(403).json({ message: 'You cannot interact with this player.' });
 
     try { await Swipe.create({ from: me._id, to: other._id, action }); }
@@ -124,9 +125,13 @@ router.post('/block/:id', async (req, res) => {
   try {
     req.params.id = req.params.id.toLowerCase();
     if (!mongoose.isObjectIdOrHexString(req.params.id) || req.params.id === req.userId) return res.status(400).json({ message: 'Invalid request.' });
-    await User.updateOne({ _id: req.userId }, { $addToSet: { blocked: req.params.id } });
+
     const pair = [req.userId, req.params.id].sort().join('_');
-    await Connection.deleteOne({ pair });
+    await mongoose.connection.transaction(async session=>{
+      await User.updateOne({_id:req.userId},{$addToSet:{blocked:req.params.id}},{session});
+      const room=await Connection.findOneAndDelete({pair},{session});
+      if(room)await mongoose.model('Direct').deleteMany({room:room.id},{session});
+    });
     res.json({ ok: true });
   } catch { res.status(500).json({ message: 'Could not block this player.' }); }
 });
