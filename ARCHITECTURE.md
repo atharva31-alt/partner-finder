@@ -26,4 +26,13 @@ server.js loads environment variables and connects before listening. app.js asse
 - Swipe has a unique directed pair. Connection stores the sorted pair as a unique key and indexes users for membership queries. A repeated skip cannot become a like through a retry. Discovery excludes prior decisions, connections and blocks, then scores up to 200 candidates on sport, skill, proximity, time and day. The sample may omit better candidates elsewhere.
 - A lean query returns plain objects for read-only views. It avoids constructing full Mongoose documents. No latency improvement has been measured.
 
-Chat authorization, message insertion and cancellation are separate operations. Concurrent cancellation can leave an orphan message. A transaction or reconciliation job would add operational complexity.
+
+## Consistency and storage
+
+MongoDB transactions require a replica set. A group send writes the matching roster document and inserts its message together. Host cancellation removes the match and its messages in a transaction. The shared document serializes both operations.
+
+Private chats use a Connection ID. The server checks both membership and block state. Incrementing the connection sequence orders sends. A unique index on room, sender and nonce makes a repeated submission return the same message. Blocking removes the room and its private history atomically. An inbox poll every six seconds retrieves recent conversations. The selected thread polls every four seconds and pages backward by sequence. Read means the conversation was open in a visible browser tab through that sequence.
+
+Recent activity combines game announcements and mutual connections. User records hold saved game IDs, a hidden flag and a small WebP photo. Game history reflects current roster records, which cannot prove attendance. Reports are private database records. The sports guide uses local keyword rules only.
+
+Polling costs grow with active tabs. Inbox and connection lists currently stop at 100, public history at 20 and group chat at 200. Match pages use time and ID for stable order. The client loads all upcoming pages. At larger scale move search to the API and avoid embedding repeated avatars in roster responses.

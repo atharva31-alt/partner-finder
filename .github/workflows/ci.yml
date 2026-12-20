@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -16,3 +18,15 @@ jobs:
       - run: npm test --prefix server
       - run: npm ci --prefix client
       - run: npm test --prefix client
+      - run: npm audit --prefix server --audit-level=high
+      - run: npm audit --prefix client --audit-level=high
+      - run: node scan.mjs
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - run: node journey.mjs
+        working-directory: client
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: client/test-results/*.png

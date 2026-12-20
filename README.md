@@ -1,39 +1,27 @@
-# Partner-Finder
+# Partner-Finder 4.0
 
-Players need enough teammates for a game and a way to coordinate after joining. Hosts publish a venue, start time and total capacity. Players browse games, join a roster and chat. A separate discovery feature connects players who both like each other.
+Find players who share your sports and availability, organize a game and coordinate privately after a mutual like. A host counts toward capacity. When two people try for the final place, the database decides who joined in a single write.
 
-[Deployed client](https://partner-finder-chi.vercel.app/) · [Architecture](ARCHITECTURE.md) · [HTTP API](API.md) · [Tests](TESTING.md) · [Security](SECURITY.md)
+[Public site](https://partner-finder-chi.vercel.app/) · [Architecture](ARCHITECTURE.md) · [API](API.md) · [Testing](TESTING.md) · [Security](SECURITY.md) · [Checklist](SECURITY_AUDIT.md) · [Deployment](DEPLOYMENT.md) · [Changes](CHANGELOG.md)
 
-## Local setup
+## Run locally
 
-Use Node.js 24, npm and an empty local MongoDB 8 database. Run commands from the checkout root.
+Use Node 24 and MongoDB 8 configured as a replica set, or a dedicated development Atlas database. From the repository root run the following.
 
 ~~~sh
 npm ci --prefix server
 npm ci --prefix client
 ~~~
 
-Copy server/.env.example to server/.env and client/.env.example to client/.env. Set MONGO_URI to mongodb://127.0.0.1:27017/partner_dev and generate a private JWT_SECRET locally with Node crypto.randomBytes(32).toString('hex'). Keep the files untracked. Use PORT=5000 and CLIENT_URL=http://localhost:5173. Leave Google settings empty unless configuring sign-in.
+Copy the two .env.example files to .env in their respective directories. Follow [deployment](DEPLOYMENT.md) to configure the API. Use VITE_API_URL=/api locally. Run npm run dev --prefix server and npm run dev --prefix client in separate terminals. Visit http://localhost:5173. Registration works without Google. Never point local testing at the public API.
 
-Start each command in its own terminal.
+## Demo with two browser profiles
 
-~~~sh
-npm run dev --prefix server
-npm run dev --prefix client
-~~~
+1. Register each player, add sports and playing times, then check the compatibility breakdown in Discover.
+2. Host a future game in Matches. Save and join it with the second account. Send a group message from the game card.
+3. Like each other and open Messages. Send a private message and open the other inbox to see the unread count and read receipt.
+4. Try blocking with disposable accounts only. This removes both players’ private history. Shared game rosters and group chats remain.
 
-Check http://localhost:5000/api/health and open http://localhost:5173. Register a test account. No seed is needed. Optional npm run seed --prefix server updates sample profiles only on a local partner_dev URI without query parameters. New demo players are for display. Register separately to sign in. Vite proxies /api to port 5000 in development. If changing ports, adjust CLIENT_URL and VITE_API_URL accordingly. Restart after editing environment files.
+For an automated demo, npm run journey --prefix client provisions its own temporary database and saves screenshots. See TESTING.md for browser prerequisites.
 
-## How it fits together
-
-React and Axios call Express JSON routes. Mongoose maps players, matches, messages, swipes and connections to MongoDB. Password login or verified Google sign-in returns a seven-day JWT. The server checks membership separately for chat and ownership for cancellation. See [API examples](API.md).
-
-Run npm test --prefix server, npm run lint --prefix server and npm test --prefix client. The last command lints and builds the client. See [test isolation](TESTING.md).
-
-## Deployment and limits
-
-The existing setup uses Vercel for client/dist (client root, npm run build), Render for the server (server root, npm ci then npm start) and an external MongoDB database. Configure the HTTPS API URL at build time and allowed client origins on the server. Production builds including vite preview fall back to the hosted API, so set VITE_API_URL explicitly for local preview. Use Node 24 and check database compatibility before rollout. CI does not deploy.
-
-Polling is simple but introduces delay and repeat reads. Listings lack pagination, discovery ranks a sample and chat shows the latest 200 messages. A connection does not create a private chat. This personal project has no open-source license.
-
-Author — Atharva Anand
+The public deployment may run an earlier version. React Bits StarBorder by David Haz is used for the secondary sign-in action under the [included license](client/public/react-bits-license.txt). [Official source](https://github.com/DavidHDev/react-bits/tree/main/src/content/Animations/StarBorder).

@@ -1,11 +1,12 @@
 # Security boundaries
 
-Keep server secrets outside Git. Use a separate random JWT_SECRET and least-privilege database account per environment. VITE_ settings are public. CLIENT_URL accepts comma-separated browser origins. CORS is not authorization. Serve over HTTPS.
+Use separate high-entropy signing keys and database users for each environment. Only public values belong in VITE_ variables. Never log request bodies, Authorization headers, query values, credentials, photos or private messages. Report issues privately to the owner with synthetic reproduction steps.
 
-Passwords are hashed with bcrypt cost 10. Login explicitly selects the normally hidden hash. JWT middleware verifies HS256, expiry and ID shape. A token is signed, not encrypted. Logout clears local storage. There is no per-token revocation or account lookup on every protected request. Script injection could expose tokens. Avoid untrusted HTML.
+- New passwords use bcrypt cost 12. Sign-in supports old hashes. Google verifies audience, verified email and subject. Email alone cannot link accounts. Username availability and registration conflicts allow some enumeration.
+- Eight-hour HS256 bearer tokens include a database revision checked on every protected call. Successful logout and password changes invalidate all sessions. A failed network logout only clears this tab. There is no silent refresh. Sign in again on expiry.
+- sessionStorage limits persistence to the tab but remains readable by injected scripts. Authorization is explicit, with no ambient cookie authentication. HttpOnly cookies across Vercel and Render would require cross-site cookie support, credentialed CORS, CSRF checks and browser compatibility testing. Prefer a same-site API gateway before that change.
+- Zod validates known inputs. Express limits JSON to 100 KiB. Sharp checks image dimensions and decodes and re-encodes pixels. React renders user strings as text. Only static icon definitions use HTML insertion. The frontend policy in client/vercel.json must match the API host.
+- MongoDB TTL counters are shared between API workers. General limit 300 requests per IP per minute, 60 protected writes per account per minute. See server/guard.js for per-route limits. Login reserves one of eight attempts per account per five-minute window and refunds successful attempts. Fixed windows permit bursts at boundaries. No OTP, payment or password recovery endpoints exist.
+- Blocking restricts discovery and private chat. It cannot retract copies already seen. Hidden profiles retain roster identity and connection cards. Approximate distance still conveys location information. Reports need a trusted human review process. Messages and images are stored in MongoDB without application-level encryption.
 
-Set GOOGLE_CLIENT_ID and VITE_GOOGLE_CLIENT_ID to the same web client ID. Google login checks the configured audience, verified email and subject. A matching email alone cannot link a new identity. Password-only accounts must keep using their original login. Explicit linking would require fresh proof of account ownership.
-
-Chat requires roster membership. Only hosts cancel. Blocking applies to discovery and connections, not shared game rooms. Location is rounded and distance can still reveal approximate proximity. The swipe limiter is process-local. Add proxy-aware throttling to sign-in and registration before wider adoption. Existing six-character minimum is retained for compatibility.
-
-Report issues privately to the repository owner with a minimal synthetic reproduction. Omit tokens, credentials, player data and connection strings. Rotate compromised credentials through the hosting provider.
+Review dependency alerts, browser policy, proxy trust and database permissions before rollout. Rotate any exposed credential through its issuer and invalidate associated sessions.

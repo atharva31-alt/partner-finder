@@ -1,6 +1,6 @@
-# Verification
+# Reproduce validation
 
-Use Node 24 and install both locked dependency trees as described in README. From the project root run
+Use Node 24 and install both lockfiles with npm ci. Tests start disposable, single-member MongoDB 8.2.11 replica sets on loopback. The first run downloads the binary. No Atlas account or production secrets are needed.
 
 ~~~sh
 npm run lint --prefix server
@@ -8,14 +8,12 @@ npm test --prefix server
 npm test --prefix client
 npm audit --prefix server
 npm audit --prefix client
+node scan.mjs
+npm run journey --prefix client
 ~~~
 
-Node's test runner imports app.js without dotenv or the production listener. Supertest makes HTTP requests. mongodb-memory-server-core downloads a verified MongoDB 8.2.11 binary on first use and starts a temporary loopback instance. Allow network access to fastdl.mongodb.org and sufficient disk space. The server test suite generates a random signing key, disables Google and ignores MONGO_URI. Never substitute a hosted URI. The after hook disconnects and stops the disposable instance.
+The client test script lints and builds. The separate journey script uses installed Chrome on Windows. On Linux run npx playwright install --with-deps chromium inside client first. Keep port 5197 free. Vite loads no project environment files for this test. External fonts are stubbed. Google verification is mocked only in the backend test.
 
-The race test starts two requests for a two-person game with a host. It checks one 200, one 400 and the winning identity in MongoDB. Repetition helps detect regressions. Correctness rests on the database predicate, not timing. The Google verifier is mocked to exercise identity policy without real tokens. Profile tests check privacy. Other cases exercise credential handling, malformed input, duplicate joins, leave, chat history, cancellation, swipes and blocks.
+Local evidence on 20 December 2026 included 16 API tests, both lints, the Vite production build, dependency audits and secret pattern scan. Playwright ran registration, login, validation errors, creation, saving, joining, group chat, leaving, profile editing, two uploads, guide replies, public profile views, mutual likes, direct replies, alerts and blocking. It measured page width and saved PNGs under client/test-results. Registration and messaging use desktop and small mobile contexts. Inbox snapshots additionally cover 390, 768 and 1024 px. A forbidden poll after blocking is an expected denial.
 
-Client npm test runs ESLint and a Vite production build. It does not automate browser interactions. GitHub Actions runs both packages on push and pull request. Local execution does not prove hosted CI passes.
-
-## Manual checks
-
-Use two browser profiles against a disposable local database. Create a two-player game. Confirm that the second account can join and chat, leave and lose chat access. Try keyboard navigation through the invite labels. Stop the local API and check the retry notice, then restart it. Test Google separately with a development client and registered localhost origin. Never use the hosted fallback for these checks.
+GitHub Actions repeats these checks and saves the PNGs. Separate staging smoke tests are needed for actual Google accounts, external fonts, reverse proxy IPs, provider headers, network latency and browser notification permission.
