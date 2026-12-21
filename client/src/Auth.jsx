@@ -46,6 +46,7 @@ export default function Auth({ onAuth }) {
   }, [f.username, reg]);
 
   const submit = async () => {
+    if (busy) return;
     setErr('');
     if (reg && ua.s === 'bad') return setErr('Please choose a valid, available username.');
     setBusy(true);
@@ -97,7 +98,7 @@ export default function Auth({ onAuth }) {
               <button className={reg ? 'on' : ''} onClick={() => setReg(true)}>Register</button>
             </div>
             {import.meta.env.VITE_GOOGLE_CLIENT_ID
-              ? <GoogleButton onLogin={onAuth} />
+              ? <GoogleButton onLogin={onAuth} busy={busy} setBusy={setBusy} />
               : null}
             {import.meta.env.VITE_GOOGLE_CLIENT_ID&&<div className="or">or use username / email</div>}
             {reg ? (

@@ -242,14 +242,60 @@ try {
         if(this.options.client_id!==${JSON.stringify(audience)})throw Error('Incorrect audience');
         const button=document.createElement('button');
         button.textContent='Test Google sign-in';
-        button.onclick=()=>this.options.callback({credential:${JSON.stringify(credential)}});
+        button.onclick=()=>{
+          const callback=this.options.callback;
+          callback({credential:${JSON.stringify(credential)}});
+          callback({credential:${JSON.stringify(credential)}});
+        };
         container.append(button);
       },cancel(){}
     }}};`
   }));
+  let probes=0, posts=0, phase='offline';
+  await google.route('**/api/health',async route=>{
+    probes++;
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().postData()).toBeNull();
+    if(phase==='offline')return route.abort();
+    if(phase==='cold' && probes===1)return route.fulfill({
+      status:503,headers:{'Access-Control-Allow-Origin':origin},json:{}
+    });
+    if(phase==='cold')await new Promise(resolve=>setTimeout(resolve,17000));
+    await route.continue();
+  });
+  await google.route('**/api/auth/google',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    posts++;
+    if(phase==='conflict')return route.fulfill({
+      status:409,headers:{'Access-Control-Allow-Origin':origin},json:{message:'Use the original sign-in method.'}
+    });
+    await route.continue();
+  });
+  await google.goto(origin);
+  await button(google,'Test Google sign-in');
+  await expect(google.getByText(/Check your connection and try again/)).toBeVisible({timeout:14000});
+  expect([probes,posts]).toEqual([4,0]);
+  phase='conflict';
+  probes=0;
+  await button(google,'Test Google sign-in');
+  await expect(google.getByText('Use the original sign-in method.')).toBeVisible();
+  expect([probes,posts]).toEqual([1,1]);
+  phase='cold';
+  probes=posts=0;
+  await button(google,'Test Google sign-in');
+  await expect(google.getByText(/Starting the server/)).toBeVisible();
+  await expect(google.getByRole('button',{name:'Test Google sign-in'})).toHaveCount(0);
+  expect(posts).toBe(0);
+  await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible({timeout:30000});
+  expect([probes,posts]).toEqual([2,1]);
+  console.log('Cold login, bounded offline retries, conflict and duplicate callback checks passed');
+  phase='warm';
+  probes=posts=0;
+  await google.evaluate(()=>sessionStorage.removeItem('pf_token'));
   await google.goto(origin);
   await button(google,'Test Google sign-in');
   await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
+  expect([probes,posts]).toEqual([1,1]);
   await google.close();
   expect(errors).toEqual([]);
   console.log('Browser journeys completed');
