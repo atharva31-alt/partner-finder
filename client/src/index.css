@@ -296,6 +296,11 @@ button,.chip,.sl,.bnav a,.tabs button,.brand{-webkit-user-select:none;user-selec
 .md{overscroll-behavior:contain}
 .app{min-height:100vh;min-height:100dvh}
 .lp,.app{overflow-x:clip}
+/* Clip the landing decorations at the viewport, not at the centered content edge. */
+@media(min-width:900px){
+  .lp{max-width:none;padding-inline:max(20px,calc((100% - 1180px)/2))}
+  .lp::before{right:calc(max(0px,(100% - 1220px)/2) - 160px)}
+}
 input,select,textarea{-webkit-appearance:none;appearance:none}
 select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239AA3AB' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:42px}
 input[type=datetime-local]{min-height:52px;display:block}
