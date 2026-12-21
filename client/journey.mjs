@@ -108,6 +108,20 @@ try {
     expect(policy).toContain(process.env.VITE_API_URL);
     expect(policy).toContain("script-src 'self' https://accounts.google.com");
     expect(policy).not.toContain('onrender.com');
+    // Landing background and floating decoration clipping must follow the viewport,
+    // not the width of the centered content column.
+    for (const testWidth of (width > 900 ? [1920, width] : [width])) {
+      await p.setViewportSize({ width: testWidth, height: 850 });
+      await expect(p.locator('.lp')).toBeVisible();
+      const geometry = await p.locator('.lp').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, viewport: document.documentElement.clientWidth,
+          overflow: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(Math.abs(geometry.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(geometry.right - geometry.viewport)).toBeLessThanOrEqual(1);
+      expect(geometry.overflow).toBeLessThanOrEqual(0);
+    }
     await button(p, 'Register');
     await snap(p, 'registration-' + width);
     for (const [key, value] of Object.entries({
