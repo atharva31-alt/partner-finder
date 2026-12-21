@@ -62,6 +62,9 @@ try {
   await setup.route('https://**/*',r=>r.abort());
   const response = await setup.goto(origin);
   expect(response.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  await expect(setup.locator('meta[name=robots]')).toHaveAttribute('content','noindex');
+  expect(readFileSync(resolve(output,'sports.html'),'utf8')).toContain('content="noindex"');
+  expect(readFileSync(resolve(output,'robots.txt'),'utf8')).not.toContain('Sitemap:');
   await expect(setup.getByText('Preview unavailable')).toBeVisible();
   expect(apiRequests).toHaveLength(0);
   await setup.close();
@@ -274,7 +277,7 @@ try {
     expect(route.request().postData()).toBeNull();
     expect(route.request().headers().authorization).toBeUndefined();
     if(phase==='overlap')await wakeGate;
-    if(phase==='offline')return route.abort();
+    if(phase==='offline'||(phase==='rapid' && probes<=4))return route.abort();
     if(phase==='cold' && probes===1)return route.fulfill({
       status:503,headers:{'Access-Control-Allow-Origin':origin},json:{}
     });
@@ -292,9 +295,13 @@ try {
   await google.goto(origin);
   await expect.poll(()=>probes).toBe(1);
   expect(posts).toBe(0);
+  await google.context().setOffline(true);
+  await expect.poll(()=>google.evaluate(()=>navigator.onLine)).toBe(false);
   await button(google,'Test Google sign-in');
   await expect(google.getByText(/Check your connection and try again/)).toBeVisible({timeout:14000});
-  expect([probes,posts]).toEqual([4,0]);
+  expect([probes,posts]).toEqual([1,0]);
+  await google.context().setOffline(false);
+  await expect.poll(()=>google.evaluate(()=>navigator.onLine)).toBe(true);
   phase='conflict';
   probes=0;
   await button(google,'Test Google sign-in');
@@ -334,6 +341,13 @@ try {
   await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
   expect([probes,posts]).toEqual([1,1]);
   console.log('Early wake-up, in-flight reuse, warm reuse and session restore passed');
+  phase='rapid';
+  probes=posts=0;
+  await google.evaluate(()=>sessionStorage.removeItem('pf_token'));
+  await google.goto(origin);
+  await button(google,'Test Google sign-in');
+  await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible({timeout:25000});
+  expect([probes,posts]).toEqual([5,1]);
   await google.close();
   expect(errors).toEqual([]);
   console.log('Browser journeys completed');

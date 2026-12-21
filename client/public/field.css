@@ -1,0 +1,29 @@
+@font-face{font-family:Inter;src:url(/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/barlow.woff2) format("woff2");font-weight:600 900;font-display:swap}
+.field{margin:0 auto;width:min(1120px,90%);background:radial-gradient(ellipse at 90% 0%,#41291e,transparent 45%),#121518;color:#faf7f3;font:16px/1.6 Inter,sans-serif;min-height:100vh}
+.field a{color:inherit;text-decoration:none}
+.field a:hover,.field svg,.field em,.field b{color:#ff913e;font-style:normal}
+.field header,.field footer,.field nav,.field .brand,.field .choices a{display:flex;align-items:center;gap:16px}
+.field header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #ffffff30}
+.field .brand,.field h1,.field h2,.field strong{font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.field .brand{gap:8px}
+.field .bi{display:flex}
+.field nav,.field footer{padding:28px 0;flex-wrap:wrap;color:#d0cdca;font-size:14px}
+.field nav a:after{content:" /";margin-left:12px;color:#ff913e}
+.field .lead{display:flex;align-items:center;justify-content:space-between;gap:5%;padding:24px 0 56px}
+.field .lead>div{max-width:740px}
+.field h1{font-size:clamp(46px,8vw,104px);line-height:.92;margin:0;overflow-wrap:anywhere}
+.field em{display:block}
+.field p,.field blockquote{color:#d3d4d6;margin:16px 0 0}
+.field .lead p{font-size:clamp(17px,2vw,20px);max-width:57ch}
+.field .join{display:inline-block;background:#ff913e;color:#111;font-weight:700;padding:14px 22px;margin-top:28px;border-radius:32px}
+.field .join:hover{background:#ffb270;color:black}
+.field aside{flex:0 0 30%;background:#1d2024;border-left:4px solid #ff913e;padding:28px;border-radius:0 18px 18px 0}
+.field h2{margin:18px 0 12px;font-size:32px}
+.field .tips,.field .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:18px;margin-bottom:54px}
+.field article{padding:24px 16px 0 0;border-top:1px solid #ffffff42}
+.field .choices a{border-radius:16px;padding:22px;background:#22262a;font-size:14px}
+.field .choices span{flex:1}
+.field strong{display:block;margin-bottom:6px}
+.field footer{border-top:1px solid #ffffff30}
+@media(max-width:780px){.field .lead{display:block}.field aside{margin-top:32px}.field .brand{font-size:22px}.field nav{gap:8px}}

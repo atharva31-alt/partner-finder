@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const baseURL = import.meta.env.PF_BASE;
 
-localStorage.removeItem('pf_token');
+if (typeof window !== 'undefined') localStorage.removeItem('pf_token');
 const api = axios.create({ baseURL, timeout: 15000 });
 api.interceptors.response.use(
   (r) => r,
