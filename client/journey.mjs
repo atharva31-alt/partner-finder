@@ -252,10 +252,14 @@ try {
     }}};`
   }));
   let probes=0, posts=0, phase='offline';
+  let releaseWake;
+  const wakeGate=new Promise(resolve=>{releaseWake=resolve});
   await google.route('**/api/health',async route=>{
     probes++;
     expect(route.request().method()).toBe('GET');
     expect(route.request().postData()).toBeNull();
+    expect(route.request().headers().authorization).toBeUndefined();
+    if(phase==='overlap')await wakeGate;
     if(phase==='offline')return route.abort();
     if(phase==='cold' && probes===1)return route.fulfill({
       status:503,headers:{'Access-Control-Allow-Origin':origin},json:{}
@@ -272,6 +276,8 @@ try {
     await route.continue();
   });
   await google.goto(origin);
+  await expect.poll(()=>probes).toBe(1);
+  expect(posts).toBe(0);
   await button(google,'Test Google sign-in');
   await expect(google.getByText(/Check your connection and try again/)).toBeVisible({timeout:14000});
   expect([probes,posts]).toEqual([4,0]);
@@ -292,10 +298,28 @@ try {
   phase='warm';
   probes=posts=0;
   await google.evaluate(()=>sessionStorage.removeItem('pf_token'));
+  const readyResponse=google.waitForResponse(r=>r.url().endsWith('/api/health')&&r.ok());
   await google.goto(origin);
+  await readyResponse;
+  expect([probes,posts]).toEqual([1,0]);
   await button(google,'Test Google sign-in');
   await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
   expect([probes,posts]).toEqual([1,1]);
+  phase='overlap';
+  probes=posts=0;
+  await google.evaluate(()=>sessionStorage.removeItem('pf_token'));
+  await google.goto(origin);
+  await expect.poll(()=>probes).toBe(1);
+  await button(google,'Test Google sign-in');
+  await expect(google.getByText(/Starting the server/)).toBeVisible();
+  expect([probes,posts]).toEqual([1,0]);
+  releaseWake();
+  await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
+  expect([probes,posts]).toEqual([1,1]);
+  await google.reload();
+  await expect(google.getByRole('heading',{name:/Hey Taylor/i})).toBeVisible();
+  expect([probes,posts]).toEqual([1,1]);
+  console.log('Early wake-up, in-flight reuse, warm reuse and session restore passed');
   await google.close();
   expect(errors).toEqual([]);
   console.log('Browser journeys completed');
