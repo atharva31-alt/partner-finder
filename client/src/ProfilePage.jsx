@@ -6,9 +6,10 @@ import Avatar from './Avatar';
 
 const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
+import {Settings} from './Player';
 export default function ProfilePage({ user, setUser, toast, logout }) {
   const [f, setF] = useState({
-    name: user.name, age: user.age ?? '', bio: user.bio || '', locality: user.locality || '', skill: user.skill || 'Intermediate',
+    hidden:user.hidden,name: user.name, age: user.age ?? '', bio: user.bio || '', locality: user.locality || '', skill: user.skill || 'Intermediate',
     sports: user.sports || [], playTimes: user.playTimes || [], days: user.days || [],
   });
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export default function ProfilePage({ user, setUser, toast, logout }) {
           <Avatar u={user} size={132} />
           <h2 style={{ margin: '12px 0 0' }}>{user.name}</h2>
           <span className="meta">@{user.username}</span>
-          <span className="meta">{user.email}</span>
+          <span className="meta">{user.email}</span><Settings {...{user,setUser,toast}}/>
           <div style={{ width: '100%', marginTop: 16 }}>
             <div className="row"><b>Profile {pct}% complete</b></div>
             <div className="bar"><i style={{ width: pct + '%' }} /></div>
@@ -76,15 +77,17 @@ export default function ProfilePage({ user, setUser, toast, logout }) {
 
         <div className="glass" style={{ padding: 22 }}>
           <h2>About you</h2>
+          <label><input style={{width:'auto'}} type="checkbox" checked={!!f.hidden} onChange={e=>setF({...f,hidden:e.target.checked})}/> Hide my profile from discovery and public profile views</label>
+          <p className="meta">Your roster name, photo and existing connections remain visible.</p>
           <div className="g2">
-            <div><label>Name</label><input value={f.name} onChange={set('name')} /></div>
-            <div><label>Age</label><input type="number" min="13" max="100" value={f.age} onChange={set('age')} placeholder="Optional" /></div>
+            <div><label>Name</label><input aria-label="name" value={f.name} onChange={set('name')} /></div>
+            <div><label>Age</label><input aria-label="age" type="number" min="13" max="100" value={f.age} onChange={set('age')} placeholder="Optional" /></div>
           </div>
           <label>Bio ({f.bio.length}/200)</label>
-          <textarea rows="3" maxLength={200} value={f.bio} onChange={set('bio')} placeholder="What do you play, and what are you looking for?" />
+          <textarea aria-label="Biography" rows="3" maxLength={200} value={f.bio} onChange={set('bio')} placeholder="What do you play, and what are you looking for?" />
           <div className="g2">
-            <div><label>City</label><input value={f.locality} onChange={set('locality')} placeholder="Dehradun" /></div>
-            <div><label>Skill level</label><select value={f.skill} onChange={set('skill')}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></div>
+            <div><label>City</label><input aria-label="locality" value={f.locality} onChange={set('locality')} placeholder="Dehradun" /></div>
+            <div><label>Skill level</label><select aria-label="skill" value={f.skill} onChange={set('skill')}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></div>
           </div>
           <label>Sports you play</label>
           <div className="chips">{SPORTS.map((s) => <button key={s} className={'chip' + (f.sports.includes(s) ? ' on' : '')} onClick={() => setF({ ...f, sports: toggle(f.sports, s) })}><Ic n={SP[s]} s={15} /> {s}</button>)}</div>
@@ -103,7 +106,7 @@ export default function ProfilePage({ user, setUser, toast, logout }) {
           <p className="hint">{user.hasLocation ? 'Approximate location saved.' : 'Not shared. Matching will use your city instead.'}</p>
 
           <h2 style={{ marginTop: 20 }}>Username</h2>
-          <input value={u} onChange={(e) => setU(e.target.value)} autoCapitalize="none" />
+          <input aria-label="Username" value={u} onChange={(e) => setU(e.target.value)} autoCapitalize="none" />
           <p className={'hint ' + st.s}>{st.m}</p>
           <button className="btn g" disabled={st.s !== 'ok'} onClick={saveUsername}>Save username</button>
         </div>

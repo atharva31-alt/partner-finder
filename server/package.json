@@ -2,15 +2,31 @@
   "name": "partner-finder-server",
   "version": "2.0.0",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js", "seed": "node seed.js" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js",
+    "lint": "eslint .",
+    "test": "node --test"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express-rate-limit": "^7.4.0",
     "express": "^4.19.2",
-    "google-auth-library": "^9.14.0",
+    "express-async-errors": "^3.1.1",
+    "google-auth-library": "^10.9.1",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.6.0"
+    "mongoose": "^9.13.6",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "mongodb-memory-server-core": "^12.1.0",
+    "supertest": "^7.3.2"
   }
 }

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from './api';
 import { Ic, SP } from './icons';
-import { cap } from './util';
 import Avatar from './Avatar';
 
+import {Player} from './Player';
 function Breakdown({ items }) {
   return (
     <div className="why">
@@ -85,7 +85,7 @@ function Swipe({ toast, goMatches }) {
   }, [users, toast, load]);
 
   useEffect(() => {
-    const k = (e) => { if (hit) return; if (e.key === 'ArrowRight') decide('like'); if (e.key === 'ArrowLeft') decide('skip'); };
+    const k = (e) => { if (hit || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowRight') decide('like'); if (e.key === 'ArrowLeft') decide('skip'); };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [decide, hit]);
 
@@ -117,7 +117,7 @@ function Swipe({ toast, goMatches }) {
             <button className="rb sk" aria-label="Skip" onClick={() => decide('skip')}><Ic n="close" s={30} /></button>
             <button className="rb lk" aria-label="Like" onClick={() => decide('like')}><Ic n="heart" s={30} /></button>
           </div>
-          <p className="meta" style={{ textAlign: 'center' }}>Swipe or use the buttons · keyboard: ← skip, → like</p>
+          <div className="meta" style={{ textAlign: 'center' }}><Player id={users[0].id} toast={toast}/><br/>Swipe or use the buttons · keyboard: ← skip, → like</div>
         </>
       )}
       {hit && (
@@ -137,13 +137,13 @@ function Swipe({ toast, goMatches }) {
   );
 }
 
-function MyMatches({ toast }) {
+function MyMatches({ toast, forgetPlayer }) {
   const [list, setList] = useState(null);
   const load = useCallback(() => api.get('/users/connections').then((r) => setList(r.data)).catch(() => setList([])), []);
   useEffect(() => { load(); }, [load]);
   const block = async (id, name) => {
-    if (!confirm(`Block ${name}? They will be removed from your matches and hidden from each other.`)) return;
-    try { await api.post('/users/block/' + id); toast(name + ' blocked'); load(); } catch { toast('Could not block this player'); }
+    if (!confirm(`Block ${name}? Both of you lose access to this private chat. Unblocking requires new mutual likes to start a fresh chat. Shared game chats remain visible.`)) return;
+    try { await api.post('/users/block/' + id); forgetPlayer(id); toast(name + ' blocked'); load(); } catch { toast('Could not block this player'); }
   };
   if (!list) return <div className="empty">Loading matches…</div>;
   if (!list.length) return <div className="glass empty-card"><span className="em"><Ic n="heart" s={56} /></span><h3>No matches yet</h3><p className="meta">Like players on the Discover tab. When they like you back, they appear here.</p></div>;
@@ -158,14 +158,14 @@ function MyMatches({ toast }) {
           </div>
           <div className="chips" style={{ margin: '12px 0 4px' }}>{c.user.sports.map((s) => <span key={s} className="badge">{s}</span>)}</div>
           <p className="meta" style={{ margin: '6px 0' }}>Matched {new Date(c.since).toLocaleDateString()} · {c.user.compat.label}</p>
-          <button className="btn g" onClick={() => block(c.user.id, c.user.name)}>Block</button>
+          <Player id={c.user.id} toast={toast}/> <button className="btn g" onClick={() => block(c.user.id, c.user.name)}>Block</button>
         </div>
       ))}
     </div>
   );
 }
 
-export default function Discover({ toast }) {
+export default function Discover({ toast, forgetPlayer }) {
   const [tab, setTab] = useState('discover');
   return (
     <>
@@ -174,7 +174,7 @@ export default function Discover({ toast }) {
         <button className={tab === 'discover' ? 'on' : ''} onClick={() => setTab('discover')}>Discover</button>
         <button className={tab === 'matches' ? 'on' : ''} onClick={() => setTab('matches')}>My matches</button>
       </div>
-      {tab === 'discover' ? <Swipe toast={toast} goMatches={() => setTab('matches')} /> : <MyMatches toast={toast} />}
+      {tab === 'discover' ? <Swipe toast={toast} goMatches={() => setTab('matches')} /> : <MyMatches toast={toast} forgetPlayer={forgetPlayer} />}
     </>
   );
 }

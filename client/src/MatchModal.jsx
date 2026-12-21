@@ -1,8 +1,11 @@
+import {useEffect,useRef} from 'react';
 import { Ic, SP } from './icons';
 import { fmt, inM, hostOf, until } from './util';
 
 export default function MatchModal({ m, user, act, close, goChat }) {
   const open = !!m;
+  const ref=useRef(null);
+  useEffect(()=>{if(open)ref.current.showModal();else ref.current.close();},[open]);
   const body = () => {
     const inn = inM(m, user), host = hostOf(m, user), full = m.players.length >= m.slots;
     return (
@@ -31,8 +34,8 @@ export default function MatchModal({ m, user, act, close, goChat }) {
     );
   };
   return (
-    <div className={'mo' + (open ? ' open' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
+    <dialog aria-label="Game details" ref={ref} onCancel={close} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="glass md">{open && body()}</div>
-    </div>
+    </dialog>
   );
 }

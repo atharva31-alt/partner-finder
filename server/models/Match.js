@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const matchSchema = new mongoose.Schema({
+  chatVersion:Number,
   title:       { type: String, required: true, trim: true, maxlength: 80 },
   sport:       { type: String, required: true },
   venue:       { type: String, required: true, trim: true, maxlength: 120 },
