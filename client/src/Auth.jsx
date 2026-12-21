@@ -16,13 +16,18 @@ const FEATS = [
 ];
 
 export default function Auth({ onAuth }) {
-  const [reg, setReg] = useState(false);
+  const [reg, setReg] = useState(() => typeof location !== 'undefined' && location.hash === '#register');
   const [f, setF] = useState({ identifier: '', name: '', username: '', email: '', password: '', locality: '', skill: 'Intermediate' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [ua, setUa] = useState({ s: 'idle', m: '' });
   const [w, setW] = useState(0);
   const card = useRef();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (['#register', '#login'].includes(location.hash)) card.current?.scrollIntoView({ block: 'center' });
+  }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   // rotating sport word
@@ -68,7 +73,7 @@ export default function Auth({ onAuth }) {
   const unmag = (e) => { e.currentTarget.style.transform = ''; };
 
   return (
-    <div className="lp">
+    <main className="lp">
       <div className="topbar"><Brand href="/" onClick={home} /></div>
 
       <div className="lp-grid">
@@ -79,7 +84,7 @@ export default function Auth({ onAuth }) {
             <span className="rot" key={w}><Ic n={SP[WORDS[w]]} s={64} />{WORDS[w]}</span>
             <span className="ln">partner.</span>
           </h1>
-          <p className="lp-p">Meet players at your level, join games near you and chat with your team. Everything you need to actually get on the pitch.</p>
+          <p className="lp-p">Find sports partners near you in India. Meet players at your level, join local games and agree on a time and place in team chat.</p>
           <div className="lp-cta">
             <button className="btn big" onMouseMove={mag} onMouseLeave={unmag} onClick={() => goForm(true)}>Get started <Ic n="arrow" s={20} /></button>
             <StarBorder color="#ff7629" duration={6} clickPulse={false} onClick={() => goForm(false)}>I have an account</StarBorder>
@@ -97,10 +102,10 @@ export default function Auth({ onAuth }) {
               <button className={reg ? '' : 'on'} onClick={() => setReg(false)}>Login</button>
               <button className={reg ? 'on' : ''} onClick={() => setReg(true)}>Register</button>
             </div>
-            {import.meta.env.VITE_GOOGLE_CLIENT_ID
+            {mounted && import.meta.env.VITE_GOOGLE_CLIENT_ID
               ? <GoogleButton onLogin={onAuth} busy={busy} setBusy={setBusy} />
               : null}
-            {import.meta.env.VITE_GOOGLE_CLIENT_ID&&<div className="or">or use username / email</div>}
+            {mounted && import.meta.env.VITE_GOOGLE_CLIENT_ID&&<div className="or">or use username / email</div>}
             {reg ? (
               <>
                 <label>Name</label><input aria-label="name" value={f.name} onChange={set('name')} placeholder="Your name" />
@@ -144,6 +149,12 @@ export default function Auth({ onAuth }) {
       <div className="marq" aria-hidden="true">
         <div className="mtrack">{[...SPORTS, ...SPORTS].map((s, i) => <span key={i}><Ic n={SP[s]} s={24} /> {s}</span>)}</div>
       </div>
-    </div>
+      <nav className="guide-links" aria-label="Sports guides">
+        <a href="/sports">Sports guides</a>
+        {WORDS.map(sport => <a key={sport} href={'/sports/' + sport.toLowerCase()}>{sport}</a>)}
+        <a href="/how-it-works">How it works</a>
+        <a href="/about">About</a>
+      </nav>
+    </main>
   );
 }

@@ -4,6 +4,10 @@ Find players who share your sports and availability, organize a game and coordin
 
 [Public site](https://partner-finder-chi.vercel.app/) · [Architecture](ARCHITECTURE.md) · [API](API.md) · [Testing](TESTING.md) · [Security](SECURITY.md) · [Checklist](SECURITY_AUDIT.md) · [Deployment](DEPLOYMENT.md) · [Changes](CHANGELOG.md)
 
+## Public sports guides
+
+[Browse guides](https://partner-finder-chi.vercel.app/sports) or read [SEO and performance](SEO.md) for publishing, verification and testing. The Vite build generates public HTML without database access.
+
 ## Run locally
 
 Use Node 24 and MongoDB 8 configured as a replica set, or a dedicated development Atlas database. From the repository root run the following.

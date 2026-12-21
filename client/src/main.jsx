@@ -16,7 +16,7 @@ document.addEventListener('pointerdown', (e) => {
   setTimeout(() => d.remove(), 650);
 });
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+const app = (
   import.meta.env.PF_UNCONFIGURED ? (
     <main className="main">
       <h1>Preview unavailable</h1>
@@ -28,5 +28,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </GoogleOAuthProvider>
   ) : (
     <App />
-  ),
+  )
 );
+const root = document.getElementById('root');
+// Only reuse anonymous login markup when the first client render matches.
+if (root.querySelector('.lp') && !sessionStorage.getItem('pf_token') && location.hash !== '#register') {
+  root.querySelectorAll('input[disabled],button[disabled]').forEach(control => control.removeAttribute('disabled'));
+  ReactDOM.hydrateRoot(root, app);
+} else {
+  ReactDOM.createRoot(root).render(app);
+}

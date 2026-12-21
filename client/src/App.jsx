@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import api from './api';
 import { Ic } from './icons';
 import { inM } from './util';
 import Wallpaper from './Wallpaper';
 import Auth from './Auth';
-import Dashboard from './Dashboard';
-import Discover from './Discover';
-import MatchesHub from './MatchesHub';
-import Messages from './Inbox';
-import ProfilePage from './ProfilePage';
-import MatchModal from './MatchModal';
-import Bot from './Bot';
+const Dashboard = lazy(() => import('./Dashboard'));
+const Discover = lazy(() => import('./Discover'));
+const MatchesHub = lazy(() => import('./MatchesHub'));
+const Messages = lazy(() => import('./Inbox'));
+const ProfilePage = lazy(() => import('./ProfilePage'));
+const MatchModal = lazy(() => import('./MatchModal'));
+const Bot = lazy(() => import('./Bot'));
 import Brand from './Brand';
 import Avatar from './Avatar';
 
@@ -25,7 +25,7 @@ const NAV = [
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => !sessionStorage.getItem('pf_token'));
   const [matches, setMatches] = useState([]);
   const [view, setView] = useState(() => location.hash.slice(1) || 'dashboard');
   const [openId, setOpenId] = useState(null);
@@ -303,6 +303,7 @@ export default function App() {
                 {unread > 0 && <span className="dot">{unread}</span>}
               </button>
             </div>
+            <Suspense fallback={<p role="status">Loading…</p>}>
             {route === 'dashboard' && <Dashboard {...common} inbox={inbox} />}
             {route === 'discover' && <Discover toast={toast} forgetPlayer={forgetPlayer} />}
             {['matches', 'create', 'hosted', 'joined'].includes(route) && (
@@ -327,6 +328,7 @@ export default function App() {
             {route === 'profile' && (
               <ProfilePage user={user} setUser={setUser} toast={toast} logout={logout} />
             )}
+            </Suspense>
           </main>
 
           <nav className="bnav" aria-label="Main">
@@ -403,9 +405,9 @@ export default function App() {
         ))}
       </div>
       {user && (
-        <MatchModal m={modalMatch} user={user} act={act} close={() => setOpenId(null)} goChat={goChat} />
+        <Suspense fallback={null}><MatchModal m={modalMatch} user={user} act={act} close={() => setOpenId(null)} goChat={goChat} /></Suspense>
       )}
-      {user && <Bot open={bot} setOpen={setBot} user={user} />}
+      {user && <Suspense fallback={null}><Bot open={bot} setOpen={setBot} user={user} /></Suspense>}
     </>
   );
 }

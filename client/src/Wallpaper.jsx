@@ -9,7 +9,7 @@ export default function Wallpaper() {
     const canHover = matchMedia('(hover:hover)').matches;   // only follow a mouse, not a finger
     const cs = getComputedStyle(document.documentElement);
     const a = cs.getPropertyValue('--ac').trim() || '#FF8B32', b = cs.getPropertyValue('--ac2').trim() || '#FFB066';
-    let w = 0, h = 0, P = [], mx = -999, my = -999, raf, tick = 0;
+    let w = 0, h = 0, P = [], mx = -999, my = -999, raf, last = -Infinity;
 
     const build = () => {
       w = c.width = innerWidth; h = c.height = innerHeight;
@@ -42,8 +42,11 @@ export default function Wallpaper() {
         }
       });
     };
-    const loop = () => {
-      if (!document.hidden && !(small && (tick++ & 1))) draw();   // phones draw every other frame
+    const loop = (now = 0) => {
+      if (!document.hidden && now - last >= (small ? 48 : 32)) {
+        draw();
+        last = now;
+      }
       if (!rm) raf = requestAnimationFrame(loop);
     };
 
