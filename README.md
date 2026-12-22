@@ -26,11 +26,33 @@ Players can add a profile photo, preferred sports, skill level, locality and wee
 
 Players can hide their profiles from discovery, report concerns and block or unblock other players. Blocking makes the previous private conversation unavailable to both people. The messages remain stored. After unblocking, both players must like each other again to start a fresh conversation. Shared game chats remain separate.
 
-## About the project
+## Architecture
 
-Partner-Finder began as a web development internship project at Unified Mentor. The first version focused on sports invitations and game registration. Later releases added player recommendations, private messaging and privacy controls.
+Partner-Finder separates the screens players use, the rules that govern each game and the records shared across devices.
 
-The application uses React, Node.js, Express and MongoDB. Automated tests cover game registration, messaging and privacy across desktop and mobile layouts.
+```mermaid
+flowchart LR
+    UI["React interface"] <--> App["Node.js and Express"]
+    App <--> DB[("MongoDB")]
+```
+
+| Layer | Responsibility |
+| --- | --- |
+| **Interface · React and Vite** | Presents player recommendations, match cards, rosters and conversations in layouts that adapt to phones and laptops. |
+| **Application · Node.js and Express** | Ranks compatible players, manages game participation and keeps group conversations separate from private messages. |
+| **Data · MongoDB and Mongoose** | Stores player preferences, games, rosters, connections and message history so players can pick up where they left off. |
+
+The public sports guides are built as standalone pages. Visitors can read them without waiting for the game and messaging services to respond.
+
+### How the layers work together
+
+Suppose two players see one spot left in a Sunday cricket game. Both screens show the same opening, but only one player can take it. The application checks the current roster and records the successful join in a single database operation. The confirmed player joins the group chat, and the other player sees that the game is full.
+
+## Project development and testing
+
+Partner-Finder started with sports invitations and game registration. Later releases added compatibility rankings, private conversations and controls for profile visibility and blocking.
+
+Automated tests cover competing requests for the last spot, duplicate registrations and who can read each conversation. Browser tests follow two players through finding a game, joining it and exchanging messages. Layout checks cover phone, tablet and laptop screen sizes.
 
 ## Attribution
 
