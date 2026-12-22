@@ -4,7 +4,7 @@
 
 Partner-Finder helps recreational players find someone to play with, fill a game roster and coordinate with teammates. A player can look for a compatible cricket partner for Sunday morning or join a scheduled game with an open spot. Joining a game gives access to its group chat. Private conversations require a mutual like.
 
-The project began during a web development internship at Unified Mentor. The original React dashboard and Express API handled accounts, invitations, filtering and game registration. Subsequent work included AI-assisted development of roster safeguards, messaging, privacy controls and automated tests.
+The project began during a web development internship at Unified Mentor. The original React dashboard and Express API handled accounts, invitations, filtering and game registration. Later releases added safeguards against overbooking, private messaging, blocking controls and automated tests.
 
 ## How a game comes together
 
