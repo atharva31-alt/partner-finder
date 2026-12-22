@@ -1,7 +1,7 @@
 /**
  * Player compatibility, 0-100, computed only from stored profile data.
  * Weights: sports 30 + skill 20 + location 20 + playing times 15 + days 15 = 100.
- * Pure function: to plug in a real AI recommender later, replace score() and keep the return shape.
+ * Keep the return shape stable so discovery cards can display the score breakdown.
  */
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 const overlap = (a = [], b = []) => a.filter((x) => b.includes(x));
