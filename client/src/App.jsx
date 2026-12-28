@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import api from './api';
 import { Ic } from './icons';
 import { inM } from './util';
@@ -408,6 +409,8 @@ export default function App() {
         <Suspense fallback={null}><MatchModal m={modalMatch} user={user} act={act} close={() => setOpenId(null)} goChat={goChat} /></Suspense>
       )}
       {user && <Suspense fallback={null}><Bot open={bot} setOpen={setBot} user={user} /></Suspense>}
+      {import.meta.env.PROD && (import.meta.env.VITE_VERCEL_ENV === 'production' ||
+        window.location.hostname === 'partner-finder-chi.vercel.app') && <Analytics />}
     </>
   );
 }
